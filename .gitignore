@@ -1,0 +1,28 @@
+# Gradle
+.gradle/
+build/
+app/build/
+local.properties
+.kotlin/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS
+.DS_Store
+
+# Keystores / secrets
+*.jks
+*.keystore
+keystore.properties
+
+# Local APK output (regenerate with ./gradlew assembleDebug)
+dist/
+*.apk
+
+# Personal exported data
+weighline-*.csv
