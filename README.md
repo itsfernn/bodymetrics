@@ -30,9 +30,9 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/overview_top.png" width="255" alt="Overview — weight trend" />
-  <img src="docs/screenshots/overview_bottom.png" width="255" alt="Overview — body composition ranges and goal" />
-  <img src="docs/screenshots/analytics.png" width="255" alt="Analytics" />
+  <img src="docs/screenshots/overview_top.jpg" width="255" alt="Overview — weight trend" />
+  <img src="docs/screenshots/overview_bottom.jpg" width="255" alt="Overview — body composition ranges and goal" />
+  <img src="docs/screenshots/analytics.jpg" width="255" alt="Analytics" />
 </p>
 
 <p align="center"><sub><b>Overview</b> · weight trend &nbsp;•&nbsp; <b>Body composition ranges</b> &amp; weight goal &nbsp;•&nbsp; <b>Analytics</b></sub></p>
