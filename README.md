@@ -1,265 +1,118 @@
-# BodyMetrics
+<p align="center">
+  <img src="docs/logo.svg" width="112" alt="BodyMetrics logo" />
+</p>
 
-A modern, private, offline body-composition tracker for Android. Log weight,
-body-fat percentage and muscle mass manually and watch weight, lean mass, FFMI,
-BMI and weekly trends over time.
+<h1 align="center">BodyMetrics</h1>
 
-This is the **MVP**: everything works with manual entry, and RENPHO Bluetooth
-scale support (ES-CS20M family) is now implemented — though it has not yet been
-verified against physical hardware. Manual entry remains a first-class path.
+<p align="center">
+  <em>A private, offline body-composition tracker for Android — manual entry, weekly &amp; monthly analytics, reference ranges, goals, and RENPHO Bluetooth.</em>
+</p>
+
+<p align="center">
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white" />
+  <img alt="Jetpack Compose" src="https://img.shields.io/badge/Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white" />
+  <img alt="Room" src="https://img.shields.io/badge/Room-SQLite-0B6E4F" />
+  <img alt="minSdk" src="https://img.shields.io/badge/minSdk-26-3DDC84?logo=android&logoColor=white" />
+</p>
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-overview.png" width="230"/><br/><sub><b>Overview</b> — trend, goal pace, ranges</sub></td>
+    <td align="center"><img src="docs/screenshots/02-analytics.png" width="230"/><br/><sub><b>Analytics</b> — weekly / monthly</sub></td>
+    <td align="center"><img src="docs/screenshots/03-goals.png" width="230"/><br/><sub><b>Goals</b> — progress &amp; target date</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/04-history.png" width="230"/><br/><sub><b>History</b> — filter &amp; edit</sub></td>
+    <td align="center"><img src="docs/screenshots/05-settings.png" width="230"/><br/><sub><b>Settings</b> — profile &amp; Material You</sub></td>
+    <td align="center"><img src="docs/screenshots/06-ranges.png" width="230"/><br/><sub><b>Reference ranges</b> — BMI / fat / FFMI</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/07-entry.png" width="230"/><br/><sub><b>Manual entry</b></sub></td>
+    <td align="center"><img src="docs/screenshots/08-ble.png" width="230"/><br/><sub><b>RENPHO scale</b></sub></td>
+    <td></td>
+  </tr>
+</table>
 
 ---
 
-## Feature overview (MVP)
+## Features
 
-- **Dashboard**
-  - Headline numbers are **this week's averages**, not a single last reading:
-    weight, lean mass, muscle mass, plus BMI / body-fat / FFMI in the ranges card
-  - Weekly average weight and 7-day weight change
-  - Weight trend chart with individual measurements **and** a 7-day rolling
-    average, selectable ranges: 7D / 30D / 90D / 1Y / All
-  - **Goal pace line**: when a goal date is set, a dashed line spans the
-    selected interval, starting from that interval's first weight and rising or
-    falling at the average daily pace needed to reach the target by the goal
-    date. The target value is not forced into the Y-axis (so the data stays
-    readable). With no goal date, no goal overlay or hint is shown.
-  - **Reference-range scales** for BMI, body fat and FFMI, inspired by the
-    Weighline web app: coloured interpretation bands, a marker at the current
-    value, a category tag (e.g. "Healthy weight"), and a short explanation.
-    Body-fat and FFMI bands use an optional reference sex.
-  - Empty states and clearly labelled demo data
-- **Manual measurement entry**
-  - Date & time pickers, weight, optional body-fat %, optional muscle mass, notes
-  - Create, edit and delete
-  - Live calculation preview (fat mass, lean mass, BMI, FFMI)
-  - Input validation with sensible bounds
-- **Profile**
-  - Height (required for BMI/FFMI), optional date of birth
-  - Units: kg/cm or lb/ft
-  - First day of week: Monday or Sunday
-  - Theme: System / Light / Dark
-  - **Material You toggle**: use the wallpaper-based adaptive palette (Android 12+)
-    or the app's own custom palette
-  - Optional reference sex (only selects body-fat / FFMI interpretation bands;
-    "Not set" by default)
-- **Bluetooth scale (RENPHO)**
-  - Scan for and connect to RENPHO ES-CS20M / ES-26BB-family scales
-  - Imports weight automatically, plus body fat/muscle via impedance when
-    height, date of birth and reference sex are set
-  - Reads are saved with source `RENPHO` and appear immediately in the app
-  - Settings → Data → *Connect RENPHO scale*
-- **History**
-  - Chronological list with date, time, weight, body-fat %, FFMI, source badge
-  - Date-range filters (7/30/90 days, this year, custom range)
-  - Edit and delete
-- **Analytics**
-  - Weekly averages (weight, body-fat, lean mass) using calendar weeks that
-    respect the configured first day of week
-  - Weekly weight change vs. previous week
-  - Month-to-date vs. last month
-  - Monthly average chart and long-term trend summary
-- **Goals**
-  - Target weight, target body-fat %, target FFMI
-  - Optional **target date** (enables the sloped pace line on the chart)
-  - Progress from your first logged measurement toward the target, using the
-    latest week's averages
-  - Edit or remove goals
-- **Data management**
-  - Local Room database (no account, no cloud)
-  - CSV export / import of measurements
-  - Full JSON backup / restore (measurements + profile + goals)
-  - Demo-data generation and clear-all
+- **Dashboard / Overview**
+  - Weight trend with individual measurements **and** a 7-day rolling average
+  - Ranges: 7D · 30D · 90D · 1Y · All
+  - **Goal pace line** across the selected interval (average daily pace needed to hit the goal by its date)
+  - **Reference-range scales** for BMI, body fat and FFMI — coloured bands, a marker at your value, a category tag and a short explanation
+- **Manual measurements** — date/time, weight, optional body-fat %, optional muscle mass, notes; create / edit / delete; live derived preview; input validation
+- **Analytics** — Weekly/Monthly toggle with summary cards, an interactive-free composition chart (weight + lean + muscle with printed values), body-fat trend, and long-term summary
+- **History** — chronological list, date-range filters, edit & delete
+- **Goals** — target weight / body fat / FFMI, optional target date, progress from your first log
+- **Profile** — height, optional date of birth, kg/lb units, first day of week, theme, optional reference sex, **Material You** (adaptive) colour toggle
+- **Bluetooth scale** — RENPHO ES-CS20M / ES-26BB family over the 0x55AA protocol (weight + impedance-derived body composition)
+- **Data** — local Room DB, CSV export/import, full JSON backup/restore, demo data, clear-all
 
-No advertising, no telemetry, no mandatory personal information beyond what a
-calculation needs.
-
----
+No accounts, no cloud, no ads, no telemetry.
 
 ## Architecture
 
 ```
 app/src/main/java/com/bodymetrics/app/
-├── BodyMetricsApp.kt            Application + manual dependency container
-├── AppContainer.kt              Room DB + repositories
-├── MainActivity.kt              Compose host, applies persisted theme
-├── data/
-│   ├── local/                   Room entities, DAOs, database
-│   ├── MeasurementRepository.kt Single read/write path for measurements
-│   ├── SettingsRepository.kt    Profile + goals
-│   └── backup/                  CSV codec, JSON backup codec, demo generator
-├── domain/
-│   ├── model/                   Measurement, UserProfile, Goals, enums
-│   ├── calc/                    Pure math: BodyComposition, Analytics, InputValidation
-│   └── source/                  MeasurementSourceProvider abstraction (for BLE later)
-└── ui/
-    ├── theme/                   Material 3 theme (light/dark/dynamic color)
-    ├── navigation/              Bottom navigation + NavHost
-    ├── components/              Cards, stat tiles, Vico weight chart, bar chart
-    ├── dashboard/               Overview screen + ViewModel
-    ├── entry/                   Add/edit measurement + ViewModel
-    ├── history/                 History list + filters + ViewModel
-    ├── analytics/               Weekly/monthly analytics + ViewModel
-    ├── goals/                   Goal progress + ViewModel
-    └── settings/                Profile, data export/import, ViewModel
+├── data/      Room entities, DAOs, repositories, CSV/JSON codecs, demo data
+├── domain/    Models, pure calculations (BMI, FFMI, analytics, ranges), input validation
+├── ble/       RENPHO protocol parser, body-composition math, GATT manager
+└── ui/        Compose theme, navigation, screens + ViewModels
 ```
 
 - **MVVM** with Kotlin `Flow`/`StateFlow`, coroutines, and Room.
-- Pure calculation/validation logic lives in `domain/calc` and is unit tested.
-- All values are stored in metric (kg, cm, metres); conversion happens only at
-  the UI boundary (`util/Units.kt`).
-- **Measured vs. calculated** values are visually distinguished: the entry
-  screen has a "Calculated estimates" section, and the dashboard labels derived
-  metrics as calculated.
+- All values are stored in metric; conversion happens only at the UI boundary.
+- Business logic in `domain/` is pure and unit-tested.
+- BLE is isolated in `ble/` and feeds the normal `MeasurementRepository` with source `RENPHO`.
 
-### Bluetooth (RENPHO)
+## Build & install
 
-BLE support is implemented for the **RENPHO ES-CS20M** family (same `0x55AA`
-protocol as ES-26BB / Elis Solar), ported from openScale's reference handler:
-
-- Service `0x1A10`, notify `0x2A10`, write `0x2A11`
-- Frame `55 AA [cmd] [len u16be] [payload] [checksum]`; live weight frame `0x14`
-  (weight = uint32 BE / 100 kg, impedance = uint16 BE), offline frame `0x15`
-- A standard Weight Measurement (`0x2A9D`) fallback is also parsed
-- Body composition uses the documented ES-CS20M impedance regressions, only when
-  height + date of birth + reference sex are available; weight is saved regardless
-
-The BLE code is isolated in `ble/` (pure `RenphoProtocol` + `RenphoBodyComposition`,
-and `RenphoScaleManager`), separate from UI and calculations. It has **not been
-verified against physical hardware yet** — the protocol and math are unit-tested.
-Measurements carry a generic `MeasurementSource` (`MANUAL`, `RENPHO`,
-`OTHER_BLE_SCALE`, `CSV_IMPORT`, `DEMO`), and all writes still go through
-`MeasurementRepository`, so additional manufacturers can be added the same way.
-A future BLE provider can also implement `domain/source/MeasurementSourceProvider`.
-
----
-
-## Requirements
-
-- JDK 17 or newer (this machine uses a Temurin JDK 21)
-- Android SDK with:
-  - Platform `android-35`
-  - Build-tools `35.0.0` (or a compatible version)
-- Gradle 8.11.1 via the included wrapper (no system Gradle required)
-- Android device/emulator with **API 26+** (Android 8.0+)
-
-Dependencies: Kotlin 2.0.21, Jetpack Compose (Material 3), Room 2.6.1,
-Navigation Compose, Kotlinx Serialization, Vico 2.0.1, AGP 8.7.3.
-
----
-
-## Build
+Requirements: JDK 17+, Android SDK `android-35`, build-tools, and a device on Android 8.0+ (API 26).
 
 ```bash
-# Point the build at your Android SDK (create local.properties)
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 
-# Build the debug APK
-./gradlew :app:assembleDebug
-
-# Run the unit tests
-./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug       # APK → app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest   # unit tests
 ```
 
-The APK is produced at:
-
-```
-app/build/outputs/apk/debug/app-debug.apk
-```
-
-A copy for convenient sideloading is placed at:
-
-```
-dist/bodymetrics-0.1.0-debug.apk
-```
-
-## Install on a phone
-
-### Option A — USB / wireless ADB (used to verify this build)
+Install over ADB (USB or wireless debugging):
 
 ```bash
-adb devices                 # confirm the device is listed
-adb install -r dist/bodymetrics-0.1.0-debug.apk
-adb shell am start -n com.bodymetrics.app/.MainActivity
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-For wireless debugging: enable *Developer options → Wireless debugging* on the
-phone, pair, then `adb connect <phone-ip>:<port>` (Android 11+).
-
-### Option B — manual sideload
-
-Copy `dist/bodymetrics-0.1.0-debug.apk` to the phone and open it. You may need
-to allow "Install unknown apps" for the file manager/browser you use.
-
-You can also open the project directly in Android Studio and press *Run*.
-
----
+Or open the project in Android Studio and press **Run**.
 
 ## Testing
 
-There are 76 JVM unit tests covering:
+76 JVM unit tests cover BMI/fat-mass/lean-mass/FFMI math, weekly &amp; monthly averages, latest-week snapshots, rolling averages, goal pace interpolation, reference-range bands, input validation, CSV round-trips, JSON backup round-trips, and RENPHO frame parsing + impedance composition.
 
-- BMI, fat mass, lean body mass, FFMI, adjusted FFMI, missing/invalid inputs
-- Weekly averages (Monday and Sunday weeks), latest-week snapshots, weekly
-  change, 7-day change, trailing 7-day rolling averages, monthly averages, gaps
-- Goal pace-line interpolation (including clamping and invalid ranges)
-- Reference-range interpretation bands for BMI, body fat and FFMI (incl. sex-specific bands)
-- RENPHO BLE frame parsing (checksums, live/offline, standard + legacy weight)
-- RENPHO impedance body-composition regressions (bounds and clamping)
-- Input validation (weights, body fat bounds, muscle-mass sanity, unit conversion)
-- CSV encode/parse round-trips (including quotes/commas), skipped invalid rows
-- JSON backup encode/decode round-trips and invalid-file handling
+Report: `app/build/reports/tests/testDebugUnitTest/index.html`
 
-Run them with:
+## RENPHO Bluetooth
 
-```bash
-./gradlew :app:testDebugUnitTest
-```
-
-Reports: `app/build/reports/tests/testDebugUnitTest/index.html`
-
-Manual verification performed on a physical device (Samsung, Android 14):
-app installs, launches, loads demo data, renders the trend chart with both raw
-measurements and the 7-day average, and displays derived stats without crashing.
-
----
+Targets the **ES-CS20M / ES-26BB** family (service `0x1A10`, notify `0x2A10`, write `0x2A11`; live frame `0x14`, offline `0x15`; standard `0x2A9D` fallback). Body-fat / muscle are derived from impedance **only** when height, date of birth and reference sex are set; weight is always saved. The protocol/math are unit-tested but **not yet verified on physical hardware**.
 
 ## Data formats
 
-### CSV (measurements)
+CSV (canonical, used by export/import):
 
-```
+```csv
 timestamp,weight_kg,body_fat_percent,muscle_mass_kg,notes,source
 2026-12-10T07:30:00Z,79.1,22.2,34.5,"Morning weigh-in",MANUAL
 ```
 
-- Timestamps are ISO-8601 (UTC). Empty optional cells are allowed.
-- Imported rows are marked with source `CSV_IMPORT`.
+JSON backup contains profile, goals and all measurements; restore merges new records.
 
-### JSON backup
+## Notes
 
-A single file containing `format`, `version`, `exportedAt`, `profile`, `goals`
-and `measurements`. Restore merges new measurements and applies profile/goals.
-
-Exports/imports use the Android Storage Access Framework, so no storage
-permissions are required — you pick the destination/source in the system file
-picker.
-
----
-
-## Notes / limitations
-
-- Bluetooth support targets the RENPHO ES-CS20M family and has **not been
-  verified on physical hardware yet**; protocol/parsing is unit-tested.
 - Reference ranges are general guidance, not medical advice.
-- The database schema is at version 4; upgrades apply Room migrations that add
-  the optional reference-sex, goal-date and Material You columns without losing data.
-- Charts and analytics are local calculations only; no predictions are shown.
-- The debug APK is signed with the standard Android debug key, suitable for
-  sideloading and testing, not for Play Store distribution.
-
-## Roadmap (after device testing)
-
-- RENPHO BLE integration via the `MeasurementSourceProvider` abstraction
-- Additional scale manufacturers
-- More body-composition metrics
-- Health Connect integration (optional)
+- DB migrations (v1→v4) preserve existing data.
+- Debug APK is signed with the standard debug key (sideload only, not for Play).

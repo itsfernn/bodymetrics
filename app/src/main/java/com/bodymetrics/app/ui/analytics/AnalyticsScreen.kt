@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bodymetrics.app.domain.model.UnitSystem
 import com.bodymetrics.app.ui.AppViewModelProvider
 import com.bodymetrics.app.ui.components.BarDatum
 import com.bodymetrics.app.ui.components.MultiTrendChart
@@ -39,6 +40,9 @@ import com.bodymetrics.app.ui.theme.LeanAccent
 import com.bodymetrics.app.ui.theme.WeightAccent
 import com.bodymetrics.app.util.Units
 import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val MuscleAccent = Color(0xFF9C6ADE)
 
 @Composable
 fun AnalyticsScreen(
@@ -70,14 +74,14 @@ fun AnalyticsScreen(
     val compositionSeries = listOf(
         trendSeries("Weight", WeightAccent, weightValues),
         trendSeries("Lean mass", LeanAccent, leanValues),
-        trendSeries("Muscle mass", Color(0xFF9C6ADE), muscleValues),
+        trendSeries("Muscle mass", MuscleAccent, muscleValues),
     )
     val bodyFatPoints = bodyFatValues.mapIndexedNotNull { i, v ->
         v?.let {
             BarDatum(
                 label = labels.getOrElse(i) { "" },
                 value = it,
-                display = String.format(java.util.Locale.US, "%.1f", it),
+                display = String.format(Locale.US, "%.1f", it),
             )
         }
     }
@@ -103,130 +107,6 @@ fun AnalyticsScreen(
         }
 
         item {
-            SectionCard(
-                title = "This week",
-                subtitle = "Calendar weeks per your settings",
-            ) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "AVG WEIGHT",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = Units.weightDisplayOrDash(state.currentWeekAverage, unit),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = WeightAccent,
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = "7-DAY CHANGE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        val change7 = state.change7Days
-                            if (change7 != null) {
-                                TrendBadge(delta = change7) { Units.weightDisplay(it, unit) }
-                        } else {
-                            Text("—", style = MaterialTheme.typography.titleMedium)
-                        }
-                        Text(
-                            text = "vs 7 days ago",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "PREVIOUS WEEK",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = Units.weightDisplayOrDash(state.previousWeekAverage, unit),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "WEEKLY CHANGE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        val weeklyChange = state.weeklyChange
-                            if (weeklyChange != null) {
-                                TrendBadge(delta = weeklyChange) { Units.weightDisplay(it, unit) }
-                        } else {
-                            Text("—", style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            SectionCard(title = "This month", subtitle = "Calendar months") {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "MONTH TO DATE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = Units.weightDisplayOrDash(state.monthToDateAverage, unit),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = WeightAccent,
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = "VS LAST MONTH",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        val monthlyChange = state.monthlyChange
-                            if (monthlyChange != null) {
-                                TrendBadge(delta = monthlyChange) { Units.weightDisplay(it, unit) }
-                        } else {
-                            Text("—", style = MaterialTheme.typography.titleMedium)
-                        }
-                        Text(
-                            text = "change vs last month",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(12.dp))
-                Column {
-                    Text(
-                        text = "LAST MONTH",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = Units.weightDisplayOrDash(state.lastMonthAverage, unit),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-        }
-
-        item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = showWeekly,
@@ -242,18 +122,30 @@ fun AnalyticsScreen(
         }
 
         item {
+            if (showWeekly) {
+                WeekSummaryCard(state = state, unit = unit)
+            } else {
+                MonthSummaryCard(state = state, unit = unit)
+            }
+        }
+
+        item {
             SectionCard(
                 title = if (showWeekly) "Weekly composition" else "Monthly composition",
-                subtitle = "Weight, lean mass and muscle mass (kg)",
+                subtitle = "Averages · kg",
             ) {
-                MultiTrendChart(series = compositionSeries, labels = labels)
+                MultiTrendChart(
+                    series = compositionSeries,
+                    labels = labels,
+                    valueFormatter = { Units.formatWeightShort(it, unit) },
+                )
             }
         }
 
         item {
             SectionCard(
                 title = if (showWeekly) "Weekly average body fat" else "Monthly average body fat",
-                subtitle = "Only periods with body-fat data",
+                subtitle = "Averages · percent",
             ) {
                 SimpleTrendChart(points = bodyFatPoints, color = FatAccent)
             }
@@ -288,7 +180,130 @@ fun AnalyticsScreen(
     }
 }
 
-private fun formatDelta(delta: Double?, unit: com.bodymetrics.app.domain.model.UnitSystem): String {
+@Composable
+private fun WeekSummaryCard(state: AnalyticsUiState, unit: UnitSystem) {
+    SectionCard(title = "This week", subtitle = "Calendar weeks per your settings") {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "AVG WEIGHT",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = Units.weightDisplayOrDash(state.currentWeekAverage, unit),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = WeightAccent,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "7-DAY CHANGE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val change7 = state.change7Days
+                if (change7 != null) {
+                    TrendBadge(delta = change7) { Units.weightDisplay(it, unit) }
+                } else {
+                    Text("—", style = MaterialTheme.typography.titleMedium)
+                }
+                Text(
+                    text = "vs 7 days ago",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "PREVIOUS WEEK",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = Units.weightDisplayOrDash(state.previousWeekAverage, unit),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "WEEKLY CHANGE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val weeklyChange = state.weeklyChange
+                if (weeklyChange != null) {
+                    TrendBadge(delta = weeklyChange) { Units.weightDisplay(it, unit) }
+                } else {
+                    Text("—", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthSummaryCard(state: AnalyticsUiState, unit: UnitSystem) {
+    SectionCard(title = "This month", subtitle = "Calendar months") {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "MONTH TO DATE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = Units.weightDisplayOrDash(state.monthToDateAverage, unit),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = WeightAccent,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "VS LAST MONTH",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val monthlyChange = state.monthlyChange
+                if (monthlyChange != null) {
+                    TrendBadge(delta = monthlyChange) { Units.weightDisplay(it, unit) }
+                } else {
+                    Text("—", style = MaterialTheme.typography.titleMedium)
+                }
+                Text(
+                    text = "change vs last month",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(12.dp))
+        Column {
+            Text(
+                text = "LAST MONTH",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = Units.weightDisplayOrDash(state.lastMonthAverage, unit),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+private fun formatDelta(delta: Double?, unit: UnitSystem): String {
     if (delta == null) return "—"
     val sign = if (delta > 0) "+" else ""
     return sign + Units.weightDisplay(delta, unit)

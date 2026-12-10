@@ -30,9 +30,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Minimal line/trend chart for short series (weekly/monthly averages).
- * Unlike a bar chart, a line does not imply a zero baseline, so small real
- * differences are not exaggerated. Each point is labelled with its value.
+ * Minimal line/trend chart for a short series (weekly/monthly averages).
+ * A line does not imply a zero baseline, so real differences are not
+ * exaggerated. Each point is labelled with its value.
  */
 @Composable
 fun SimpleTrendChart(
@@ -43,19 +43,11 @@ fun SimpleTrendChart(
     emptyLabel: String = "Not enough data yet",
 ) {
     if (points.isEmpty()) {
-        Box(
-            modifier = modifier.fillMaxWidth().height(120.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = emptyLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        EmptyChart(modifier, emptyLabel)
         return
     }
 
+    val n = points.size
     val textMeasurer = rememberTextMeasurer()
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = labelColor)
@@ -68,7 +60,6 @@ fun SimpleTrendChart(
             .height(chartHeight + 34.dp)
             .padding(horizontal = 4.dp),
     ) {
-        val n = points.size
         val hPad = 10.dp.toPx()
         val topPad = 20.dp.toPx()
         val bottomPad = 24.dp.toPx()
@@ -88,15 +79,9 @@ fun SimpleTrendChart(
         fun yAt(v: Double): Float =
             topPad + plotH * (1f - ((v - low) / (high - low)).toFloat())
 
-        // Faint horizontal grid lines.
         for (g in 0..2) {
             val gy = topPad + plotH * g / 2f
-            drawLine(
-                color = gridColor,
-                start = Offset(hPad, gy),
-                end = Offset(hPad + plotW, gy),
-                strokeWidth = 1f,
-            )
+            drawLine(gridColor, Offset(hPad, gy), Offset(hPad + plotW, gy), 1f)
         }
 
         val path = Path()
@@ -109,11 +94,7 @@ fun SimpleTrendChart(
             drawPath(
                 path = path,
                 color = color,
-                style = Stroke(
-                    width = 2.5.dp.toPx(),
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round,
-                ),
+                style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
         }
 
@@ -155,32 +136,25 @@ data class TrendSeries(
 )
 
 /**
- * Multi-series line chart for a shared period axis (e.g. weight + lean + muscle
- * over the same weeks/months). Series share the kg scale so they can be compared.
+ * Multi-series line chart sharing one kg scale (e.g. weight + lean + muscle).
+ * Each point is labelled with its value; a compact legend shows the latest value.
  */
 @Composable
 fun MultiTrendChart(
     series: List<TrendSeries>,
     labels: List<String>,
     modifier: Modifier = Modifier,
-    chartHeight: Dp = 165.dp,
+    chartHeight: Dp = 170.dp,
+    valueFormatter: (Double) -> String = { String.format(java.util.Locale.US, "%.1f", it) },
     emptyLabel: String = "Not enough data yet",
 ) {
     val nonEmpty = series.filter { it.points.isNotEmpty() }
     if (nonEmpty.isEmpty() || labels.size < 2) {
-        Box(
-            modifier = modifier.fillMaxWidth().height(120.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = emptyLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        EmptyChart(modifier, emptyLabel)
         return
     }
 
+    val n = labels.size
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -216,9 +190,8 @@ fun MultiTrendChart(
                 .height(chartHeight + 26.dp)
                 .padding(top = 8.dp, start = 4.dp, end = 4.dp),
         ) {
-            val n = labels.size
             val hPad = 10.dp.toPx()
-            val topPad = 8.dp.toPx()
+            val topPad = 18.dp.toPx()
             val bottomPad = 22.dp.toPx()
             val plotW = (size.width - hPad * 2).coerceAtLeast(1f)
             val plotH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
@@ -254,12 +227,26 @@ fun MultiTrendChart(
                         style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                     )
                 }
+                val valueStyle = labelStyle.copy(color = s.color)
                 ordered.forEach { p ->
-                    drawCircle(s.color, 3.dp.toPx(), Offset(xAt(p.xIndex), yAt(p.value)))
+                    val px = xAt(p.xIndex)
+                    val py = yAt(p.value)
+                    drawCircle(s.color, 3.dp.toPx(), Offset(px, py))
+                    val text = textMeasurer.measure(
+                        AnnotatedString(valueFormatter(p.value)),
+                        valueStyle,
+                    )
+                    drawText(
+                        textLayoutResult = text,
+                        topLeft = Offset(
+                            x = (px - text.size.width / 2f)
+                                .coerceIn(0f, (size.width - text.size.width).coerceAtLeast(0f)),
+                            y = (py - text.size.height - 4.dp.toPx()).coerceAtLeast(0f),
+                        ),
+                    )
                 }
             }
 
-            // X labels — thin out when there are many periods.
             val step = if (n <= 6) 1 else kotlin.math.ceil(n / 5.0).toInt()
             labels.forEachIndexed { i, label ->
                 if (i % step == 0 || i == n - 1) {
@@ -275,5 +262,19 @@ fun MultiTrendChart(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EmptyChart(modifier: Modifier, emptyLabel: String) {
+    Box(
+        modifier = modifier.fillMaxWidth().height(120.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = emptyLabel,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
