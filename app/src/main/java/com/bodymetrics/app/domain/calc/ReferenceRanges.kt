@@ -27,7 +27,7 @@ data class MetricRange(
 
 /**
  * Interpretation bands for BMI, body fat and FFMI, adapted from the
- * Weighline web app. These are general reference ranges, not medical advice.
+ * Weighline web app. These are general reference ranges.
  * Body-fat and FFMI bands depend on a reference sex, which is optional.
  */
 object ReferenceRanges {

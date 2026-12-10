@@ -295,7 +295,7 @@ fun SettingsScreen(
 
             item {
                 Text(
-                    text = "BodyMetrics 0.1.0 — MVP. No accounts, no cloud, no ads, no telemetry.",
+                    text = "BodyMetrics 0.1.0-beta · No accounts, no cloud, no ads, no telemetry.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

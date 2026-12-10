@@ -235,7 +235,7 @@ private fun CompositionRangesCard(
 ) {
     SectionCard(
         title = "Body composition ranges",
-        subtitle = "Reference ranges — general guidance, not medical advice.",
+        subtitle = "How your latest values compare.",
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             MetricScaleRow(

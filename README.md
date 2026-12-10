@@ -98,7 +98,7 @@ Report: `app/build/reports/tests/testDebugUnitTest/index.html`
 
 ## RENPHO Bluetooth
 
-Targets the **ES-CS20M / ES-26BB** family (service `0x1A10`, notify `0x2A10`, write `0x2A11`; live frame `0x14`, offline `0x15`; standard `0x2A9D` fallback). Body-fat / muscle are derived from impedance **only** when height, date of birth and reference sex are set; weight is always saved. The protocol/math are unit-tested but **not yet verified on physical hardware**.
+Targets the **ES-CS20M / ES-26BB** family (service `0x1A10`, notify `0x2A10`, write `0x2A11`; live frame `0x14`, offline `0x15`; standard `0x2A9D` fallback). Body-fat / muscle are derived from impedance **only** when height, date of birth and reference sex are set; weight is always saved. The protocol and body-composition math are unit-tested.
 
 ## Data formats
 
@@ -113,6 +113,5 @@ JSON backup contains profile, goals and all measurements; restore merges new rec
 
 ## Notes
 
-- Reference ranges are general guidance, not medical advice.
 - DB migrations (v1→v4) preserve existing data.
 - Debug APK is signed with the standard debug key (sideload only, not for Play).

@@ -156,8 +156,7 @@ fun BleScaleScreen(
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                             )
                             Text(
-                                text = "Uses the RENPHO 0x55AA protocol (ported from openScale). " +
-                                    "Not yet verified on hardware — test once your scale arrives.",
+                                text = "Uses the RENPHO 0x55AA protocol (ported from openScale).",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                             )
