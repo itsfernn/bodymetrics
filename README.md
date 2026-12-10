@@ -49,8 +49,8 @@
 - **Manual measurements** — date/time, weight, optional body-fat %, optional muscle mass, notes; create / edit / delete; live derived preview; input validation
 - **Analytics** — Weekly/Monthly toggle with summary cards, an interactive-free composition chart (weight + lean + muscle with printed values), body-fat trend, and long-term summary
 - **History** — chronological list, date-range filters, edit & delete
-- **Goals** — target weight / body fat / FFMI, optional target date, progress from your first log
-- **Profile** — height, optional date of birth, kg/lb units, first day of week, theme, optional reference sex, **Material You** (adaptive) colour toggle
+- **Goals** — target weight with an optional target date, and progress from your first log
+- **Profile & Settings** — profile (height, date of birth, sex) and preferences (kg/lb units, first day of week, theme, **Material You** adaptive colour)
 - **Bluetooth scale** — RENPHO ES-CS20M / ES-26BB family over the 0x55AA protocol (weight + impedance-derived body composition)
 - **Data** — local Room DB, CSV export/import, full JSON backup/restore, demo data, clear-all
 

@@ -105,34 +105,6 @@ fun GoalsScreen(
             )
         }
 
-        item {
-            GoalCard(
-                title = GoalType.BODY_FAT.title,
-                current = Units.percentDisplay(state.latestBodyFat),
-                target = state.goals.targetBodyFatPercent?.let { Units.percentDisplay(it) },
-                remaining = remainingPercent(state.bodyFatProgress),
-                progress = state.bodyFatProgress?.progressFraction,
-                reached = state.bodyFatProgress?.reached == true,
-                accent = FatAccent,
-                onSet = { editing = GoalType.BODY_FAT },
-                onRemove = { viewModel.saveBodyFatGoal(null) },
-            )
-        }
-
-        item {
-            GoalCard(
-                title = GoalType.FFMI.title,
-                current = Units.numberDisplay(state.latestFfmi, 1),
-                target = state.goals.targetFfmi?.let { Units.numberDisplay(it, 1) },
-                remaining = remainingFfmi(state.ffmiProgress),
-                progress = state.ffmiProgress?.progressFraction,
-                reached = state.ffmiProgress?.reached == true,
-                accent = FfmiAccent,
-                onSet = { editing = GoalType.FFMI },
-                onRemove = { viewModel.saveFfmiGoal(null) },
-            )
-        }
-
         if (state.goals.targetWeightKg != null) {
             item {
                 Card(
@@ -169,15 +141,6 @@ fun GoalsScreen(
             }
         }
 
-        if (!state.profile.hasHeight) {
-            item {
-                Text(
-                    text = "FFMI goals need your height. Set it in Settings.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
     }
 
     if (showDatePicker) {

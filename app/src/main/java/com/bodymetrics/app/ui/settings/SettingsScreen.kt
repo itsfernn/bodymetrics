@@ -135,6 +135,33 @@ fun SettingsScreen(
                             onAction = { showDobPicker = true },
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Sex", style = MaterialTheme.typography.titleSmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = state.profile.referenceSex == com.bodymetrics.app.domain.model.ReferenceSex.MALE,
+                                    onClick = { viewModel.setReferenceSex(com.bodymetrics.app.domain.model.ReferenceSex.MALE) },
+                                    label = { Text("Male") },
+                                )
+                                FilterChip(
+                                    selected = state.profile.referenceSex == com.bodymetrics.app.domain.model.ReferenceSex.FEMALE,
+                                    onClick = { viewModel.setReferenceSex(com.bodymetrics.app.domain.model.ReferenceSex.FEMALE) },
+                                    label = { Text("Female") },
+                                )
+                                FilterChip(
+                                    selected = state.profile.referenceSex == null,
+                                    onClick = { viewModel.setReferenceSex(null) },
+                                    label = { Text("Not set") },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                SectionCard(title = "Preferences") {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("Preferred units", style = MaterialTheme.typography.titleSmall)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(
@@ -161,31 +188,6 @@ fun SettingsScreen(
                                     selected = state.profile.weekStart == WeekStart.SUNDAY,
                                     onClick = { viewModel.setWeekStart(WeekStart.SUNDAY) },
                                     label = { Text("Sunday") },
-                                )
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Reference sex", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                text = "Used only to show body-fat and FFMI ranges. Optional.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(
-                                    selected = state.profile.referenceSex == com.bodymetrics.app.domain.model.ReferenceSex.MALE,
-                                    onClick = { viewModel.setReferenceSex(com.bodymetrics.app.domain.model.ReferenceSex.MALE) },
-                                    label = { Text("Male") },
-                                )
-                                FilterChip(
-                                    selected = state.profile.referenceSex == com.bodymetrics.app.domain.model.ReferenceSex.FEMALE,
-                                    onClick = { viewModel.setReferenceSex(com.bodymetrics.app.domain.model.ReferenceSex.FEMALE) },
-                                    label = { Text("Female") },
-                                )
-                                FilterChip(
-                                    selected = state.profile.referenceSex == null,
-                                    onClick = { viewModel.setReferenceSex(null) },
-                                    label = { Text("Not set") },
                                 )
                             }
                         }
