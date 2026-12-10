@@ -68,6 +68,8 @@ fun SettingsScreen(
     var showHeightDialog by remember { mutableStateOf(false) }
     var showDobPicker by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
+    var showWeightGoalDialog by remember { mutableStateOf(false) }
+    var showGoalDatePicker by remember { mutableStateOf(false) }
 
     val createCsv = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv"),
@@ -234,6 +236,29 @@ fun SettingsScreen(
             }
 
             item {
+                SectionCard(title = "Goal") {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        SettingRow(
+                            label = "Target weight",
+                            value = state.goals.targetWeightKg?.let {
+                                Units.weightDisplay(it, state.profile.unitSystem)
+                            } ?: "Not set",
+                            actionLabel = if (state.goals.targetWeightKg == null) "Set" else "Edit",
+                            onAction = { showWeightGoalDialog = true },
+                        )
+                        SettingRow(
+                            label = "Target date",
+                            value = state.goals.targetDate?.let {
+                                Units.dateDisplay(it)
+                            } ?: "Not set",
+                            actionLabel = if (state.goals.targetDate == null) "Set" else "Edit",
+                            onAction = { showGoalDatePicker = true },
+                        )
+                    }
+                }
+            }
+
+            item {
                 SectionCard(
                     title = "Data",
                     subtitle = "${state.measurementCount} measurements stored on this device",
@@ -344,6 +369,46 @@ fun SettingsScreen(
         ) { DatePicker(state = pickerState) }
     }
 
+    if (showWeightGoalDialog) {
+        WeightGoalDialog(
+            currentKg = state.goals.targetWeightKg,
+            unit = state.profile.unitSystem,
+            onDismiss = { showWeightGoalDialog = false },
+            onSave = { kg ->
+                viewModel.saveWeightGoal(kg)
+                showWeightGoalDialog = false
+            },
+        )
+    }
+
+    if (showGoalDatePicker) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = state.goals.targetDate
+                ?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { showGoalDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    val date = pickerState.selectedDateMillis?.let {
+                        Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+                    }
+                    viewModel.saveTargetDate(date)
+                    showGoalDatePicker = false
+                }) { Text("Save") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        viewModel.saveTargetDate(null)
+                        showGoalDatePicker = false
+                    }) { Text("Clear") }
+                    TextButton(onClick = { showGoalDatePicker = false }) { Text("Cancel") }
+                }
+            },
+        ) { DatePicker(state = pickerState) }
+    }
+
     if (showClearConfirm) {
         AlertDialog(
             onDismissRequest = { showClearConfirm = false },
@@ -413,6 +478,51 @@ private fun DataActionRow(
         }
         TextButton(onClick = onClick) { Text("Go") }
     }
+}
+
+@Composable
+private fun WeightGoalDialog(
+    currentKg: Double?,
+    unit: UnitSystem,
+    onDismiss: () -> Unit,
+    onSave: (Double?) -> Unit,
+) {
+    var text by remember {
+        mutableStateOf(
+            currentKg?.let { String.format(Locale.US, "%.1f", Units.weight(it, unit)) } ?: "",
+        )
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Target weight") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("Target") },
+                    suffix = { Text(Units.weightUnitLabel(unit)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+                Text(
+                    text = "Leave empty and save to remove the goal.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val value = text.trim().replace(',', '.').toDoubleOrNull()
+                onSave(value?.takeIf { it > 0 }?.let { Units.weightFromDisplay(it, unit) })
+            }) { Text("Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
 }
 
 @Composable

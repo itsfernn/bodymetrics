@@ -1,11 +1,13 @@
 package com.bodymetrics.app.ui.dashboard
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -120,6 +123,11 @@ fun DashboardScreen(
                     ffmi = state.latestFfmi,
                     sex = profile.referenceSex,
                     hasHeight = state.hasHeight,
+                    goalTargetKg = state.weightGoalTargetKg,
+                    goalCurrentKg = state.weightGoalCurrentKg,
+                    goalProgress = state.weightGoalProgress,
+                    goalReached = state.weightGoalReached,
+                    unit = unit,
                 )
             }
 
@@ -204,6 +212,63 @@ private fun WeeklySummaryCard(state: DashboardUiState, unit: UnitSystem) {
 }
 
 @Composable
+private fun WeightGoalProgress(
+    currentKg: Double,
+    targetKg: Double,
+    progress: Float?,
+    reached: Boolean,
+    unit: UnitSystem,
+) {
+    val fraction = if (reached) 1f else (progress ?: 0f).coerceIn(0f, 1f)
+    val remaining = kotlin.math.abs(targetKg - currentKg)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Weight goal", style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = "Target ${Units.weightDisplay(targetKg, unit)}",
+                style = MaterialTheme.typography.labelLarge,
+                color = WeightAccent,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .background(WeightAccent),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = if (reached) "Goal reached" else "${(fraction * 100).toInt()}% of the way",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (reached) WeightAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!reached) {
+                Text(
+                    text = "${Units.weightDisplay(remaining, unit)} to go",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun MiniStat(
     label: String,
     value: String,
@@ -232,12 +297,27 @@ private fun CompositionRangesCard(
     ffmi: Double?,
     sex: com.bodymetrics.app.domain.model.ReferenceSex?,
     hasHeight: Boolean,
+    goalTargetKg: Double?,
+    goalCurrentKg: Double?,
+    goalProgress: Float?,
+    goalReached: Boolean,
+    unit: UnitSystem,
 ) {
     SectionCard(
         title = "Body composition ranges",
         subtitle = "How your latest values compare.",
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (goalTargetKg != null && goalCurrentKg != null) {
+                WeightGoalProgress(
+                    currentKg = goalCurrentKg,
+                    targetKg = goalTargetKg,
+                    progress = goalProgress,
+                    reached = goalReached,
+                    unit = unit,
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
             MetricScaleRow(
                 label = "BMI",
                 valueText = Units.numberDisplay(bmi, 1),

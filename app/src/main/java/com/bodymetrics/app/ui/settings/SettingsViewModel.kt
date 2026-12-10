@@ -123,6 +123,20 @@ class SettingsViewModel(
         }
     }
 
+    fun saveWeightGoal(valueKg: Double?) {
+        viewModelScope.launch {
+            val goals = settingsRepository.getGoals()
+            settingsRepository.saveGoals(goals.copy(targetWeightKg = valueKg))
+        }
+    }
+
+    fun saveTargetDate(date: java.time.LocalDate?) {
+        viewModelScope.launch {
+            val goals = settingsRepository.getGoals()
+            settingsRepository.saveGoals(goals.copy(targetDate = date))
+        }
+    }
+
     fun exportCsvToUri(context: Context, uri: Uri) {
         viewModelScope.launch {
             working.value = true

@@ -15,27 +15,27 @@
   <img alt="minSdk" src="https://img.shields.io/badge/minSdk-26-3DDC84?logo=android&logoColor=white" />
 </p>
 
+<p align="center">
+  <a href="https://github.com/itsfernn/bodymetrics/releases/download/v0.1.0-beta/bodymetrics-0.1.0-beta.apk">
+    <img alt="Download APK" src="https://img.shields.io/badge/Download-BodyMetrics%20v0.1.0--beta-0B6E4F?style=for-the-badge&logo=android&logoColor=white" />
+  </a>
+</p>
+
+<p align="center">
+  <sub>Android 8.0+ · <a href="https://github.com/itsfernn/bodymetrics/releases">all releases</a> · debug-signed APK for direct install</sub>
+</p>
+
 ---
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/01-overview.png" width="230"/><br/><sub><b>Overview</b> — trend, goal pace, ranges</sub></td>
-    <td align="center"><img src="docs/screenshots/02-analytics.png" width="230"/><br/><sub><b>Analytics</b> — weekly / monthly</sub></td>
-    <td align="center"><img src="docs/screenshots/03-goals.png" width="230"/><br/><sub><b>Goals</b> — progress &amp; target date</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/04-history.png" width="230"/><br/><sub><b>History</b> — filter &amp; edit</sub></td>
-    <td align="center"><img src="docs/screenshots/05-settings.png" width="230"/><br/><sub><b>Settings</b> — profile &amp; Material You</sub></td>
-    <td align="center"><img src="docs/screenshots/06-ranges.png" width="230"/><br/><sub><b>Reference ranges</b> — BMI / fat / FFMI</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/07-entry.png" width="230"/><br/><sub><b>Manual entry</b></sub></td>
-    <td align="center"><img src="docs/screenshots/08-ble.png" width="230"/><br/><sub><b>RENPHO scale</b></sub></td>
-    <td></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/screenshots/overview_top.png" width="255" alt="Overview — weight trend" />
+  <img src="docs/screenshots/overview_bottom.png" width="255" alt="Overview — body composition ranges and goal" />
+  <img src="docs/screenshots/analytics.png" width="255" alt="Analytics" />
+</p>
+
+<p align="center"><sub><b>Overview</b> · weight trend &nbsp;•&nbsp; <b>Body composition ranges</b> &amp; weight goal &nbsp;•&nbsp; <b>Analytics</b></sub></p>
 
 ---
 

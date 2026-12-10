@@ -26,7 +26,6 @@ import com.bodymetrics.app.ui.analytics.AnalyticsScreen
 import com.bodymetrics.app.ui.ble.BleScaleScreen
 import com.bodymetrics.app.ui.dashboard.DashboardScreen
 import com.bodymetrics.app.ui.entry.EntryScreen
-import com.bodymetrics.app.ui.goals.GoalsScreen
 import com.bodymetrics.app.ui.history.HistoryScreen
 import com.bodymetrics.app.ui.settings.SettingsScreen
 
@@ -151,9 +150,6 @@ fun BodyMetricsApp() {
             }
             composable(BottomNavDestination.ANALYTICS.route) {
                 AnalyticsScreen()
-            }
-            composable(BottomNavDestination.GOALS.route) {
-                GoalsScreen()
             }
             composable(BottomNavDestination.HISTORY.route) {
                 HistoryScreen(

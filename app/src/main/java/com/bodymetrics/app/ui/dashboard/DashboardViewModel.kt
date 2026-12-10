@@ -54,9 +54,14 @@ data class DashboardUiState(
     val chartPoints: List<ChartPoint> = emptyList(),
     val totalCount: Int = 0,
     val hasDemoData: Boolean = false,
+    val weightGoalTargetKg: Double? = null,
+    val weightGoalCurrentKg: Double? = null,
+    val weightGoalProgress: Float? = null,
+    val weightGoalReached: Boolean = false,
 ) {
     val hasHeight: Boolean get() = profile.hasHeight
     val isEmpty: Boolean get() = totalCount == 0
+    val hasWeightGoal: Boolean get() = weightGoalTargetKg != null
 }
 
 data class ChartPoint(
@@ -117,6 +122,30 @@ class DashboardViewModel(
         val chartFrom = range.days?.let { today.minusDays(it.toLong()) }
         val chartPoints = buildChartPoints(sorted, chartFrom, today, zone)
 
+        val firstWeight = sorted.firstOrNull()?.weightKg
+        val goalTarget = goals.targetWeightKg
+        val goalCurrent = snapshot.weightKg
+        val goalReached = if (goalTarget != null && goalCurrent != null) {
+            val direction = goalTarget - (firstWeight ?: goalCurrent)
+            when {
+                direction > 0 -> goalCurrent >= goalTarget - 0.05
+                direction < 0 -> goalCurrent <= goalTarget + 0.05
+                else -> kotlin.math.abs(goalCurrent - goalTarget) <= 0.05
+            }
+        } else {
+            false
+        }
+        val goalProgress = if (firstWeight != null && goalTarget != null &&
+            goalCurrent != null && goalTarget != firstWeight
+        ) {
+            ((goalCurrent - firstWeight) / (goalTarget - firstWeight))
+                .toFloat().coerceIn(0f, 1f)
+        } else if (goalReached) {
+            1f
+        } else {
+            null
+        }
+
         return DashboardUiState(
             profile = profile,
             goals = goals,
@@ -135,6 +164,10 @@ class DashboardViewModel(
             chartPoints = chartPoints,
             totalCount = all.size,
             hasDemoData = all.any { it.source == MeasurementSource.DEMO },
+            weightGoalTargetKg = goalTarget,
+            weightGoalCurrentKg = goalCurrent,
+            weightGoalProgress = goalProgress,
+            weightGoalReached = goalReached,
         )
     }
 
