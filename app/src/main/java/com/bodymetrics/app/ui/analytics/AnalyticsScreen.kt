@@ -52,9 +52,9 @@ fun AnalyticsScreen(
     val weekly = state.weeks.takeLast(10)
     val monthly = state.months.takeLast(12)
     val labels = if (showWeekly) {
-        weekly.map { it.weekStart.format(DateTimeFormatter.ofPattern("d MMM")) }
+        weekly.map { it.weekStart.format(WeekLabelFormatter) }
     } else {
-        monthly.map { it.month.format(DateTimeFormatter.ofPattern("MMM")) }
+        monthly.map { it.month.format(MonthLabelFormatter) }
     }
     val weightValues = if (showWeekly) weekly.map { it.avgWeightKg } else monthly.map { it.avgWeightKg }
     val leanValues = if (showWeekly) weekly.map { it.avgLeanMassKg } else monthly.map { it.avgLeanBodyMassKg }
@@ -304,6 +304,9 @@ private fun MonthSummaryCard(state: AnalyticsUiState, unit: UnitSystem) {
         }
     }
 }
+
+private val WeekLabelFormatter = DateTimeFormatter.ofPattern("d MMM")
+private val MonthLabelFormatter = DateTimeFormatter.ofPattern("MMM")
 
 private fun formatDelta(delta: Double?, unit: UnitSystem): String {
     if (delta == null) return "—"

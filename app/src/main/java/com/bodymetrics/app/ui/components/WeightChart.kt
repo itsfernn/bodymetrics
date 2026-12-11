@@ -352,8 +352,9 @@ fun WeightTrendChart(
 @Composable
 private fun ChartDateRange(points: List<ChartPoint>) {
     if (points.isEmpty()) return
-    val pattern = if (points.size <= 150) "d MMM yyyy" else "MMM yyyy"
-    val formatter = DateTimeFormatter.ofPattern(pattern)
+    val formatter = remember(points.size) {
+        DateTimeFormatter.ofPattern(if (points.size <= 150) "d MMM yyyy" else "MMM yyyy")
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()

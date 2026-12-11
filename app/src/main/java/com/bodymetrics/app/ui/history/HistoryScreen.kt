@@ -235,11 +235,11 @@ private fun HistoryRow(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = local.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")),
+                    text = local.format(RowDateFormatter),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    text = local.format(DateTimeFormatter.ofPattern("HH:mm")),
+                    text = local.format(RowTimeFormatter),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -289,6 +289,9 @@ private fun HistoryRow(
         }
     }
 }
+
+private val RowDateFormatter = DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
+private val RowTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 private fun sourceLabel(source: MeasurementSource): String = when (source) {
     MeasurementSource.MANUAL -> "Manual"

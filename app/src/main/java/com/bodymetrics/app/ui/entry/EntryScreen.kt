@@ -59,6 +59,9 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
+private val DateInputFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
+private val TimeInputFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryScreen(
@@ -124,7 +127,7 @@ fun EntryScreen(
                         ) {
                             Icon(Icons.Rounded.CalendarMonth, contentDescription = null)
                             Text(
-                                text = state.form.date.format(DateTimeFormatter.ofPattern("d MMM yyyy")),
+                                text = state.form.date.format(DateInputFormatter),
                                 modifier = Modifier.padding(start = 8.dp),
                             )
                         }
@@ -134,7 +137,7 @@ fun EntryScreen(
                         ) {
                             Icon(Icons.Rounded.Schedule, contentDescription = null)
                             Text(
-                                text = state.form.time.format(DateTimeFormatter.ofPattern("HH:mm")),
+                                text = state.form.time.format(TimeInputFormatter),
                                 modifier = Modifier.padding(start = 8.dp),
                             )
                         }

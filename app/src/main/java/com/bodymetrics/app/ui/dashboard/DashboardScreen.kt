@@ -48,6 +48,8 @@ import com.bodymetrics.app.util.Units
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+private val HeaderDateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM")
+
 @Composable
 fun DashboardScreen(
     onAddMeasurement: () -> Unit,
@@ -66,7 +68,7 @@ fun DashboardScreen(
         item {
             Column {
                 Text(
-                    text = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM")),
+                    text = LocalDate.now().format(HeaderDateFormatter),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
