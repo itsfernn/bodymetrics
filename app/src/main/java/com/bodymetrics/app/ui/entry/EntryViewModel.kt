@@ -44,6 +44,7 @@ data class EntryUiState(
 
 private data class EntryMutable(
     val form: EntryForm = EntryForm(),
+    val saving: Boolean = false,
     val validationError: String? = null,
     val saveDone: Boolean = false,
     val deleted: Boolean = false,
@@ -111,6 +112,7 @@ class EntryViewModel(
     }
 
     fun save() {
+        if (mutable.value.saving) return
         val f = mutable.value.form
         val validated = InputValidation.validate(
             weightRaw = f.weight,
@@ -123,7 +125,7 @@ class EntryViewModel(
             return
         }
         val weightKg = validated.weightKg ?: return
-        mutable.value = mutable.value.copy(validationError = null)
+        mutable.value = mutable.value.copy(validationError = null, saving = true)
         viewModelScope.launch {
             val timestamp = f.date.atTime(f.time).atZone(ZoneId.systemDefault()).toInstant()
             if (measurementId == null) {
@@ -150,7 +152,7 @@ class EntryViewModel(
                     )
                 )
             }
-            mutable.value = mutable.value.copy(saveDone = true)
+            mutable.value = mutable.value.copy(saving = false, saveDone = true)
         }
     }
 
