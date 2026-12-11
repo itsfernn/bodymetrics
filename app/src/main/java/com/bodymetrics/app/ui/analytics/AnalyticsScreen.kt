@@ -38,6 +38,7 @@ import com.bodymetrics.app.ui.components.TrendBadge
 import com.bodymetrics.app.ui.components.TrendPoint
 import com.bodymetrics.app.ui.components.TrendSeries
 import com.bodymetrics.app.ui.theme.adaptiveChartColors
+import com.bodymetrics.app.ui.theme.withAdaptiveHue
 import com.bodymetrics.app.util.Units
 import java.time.format.DateTimeFormatter
 
@@ -61,6 +62,12 @@ fun AnalyticsScreen(
     val leanValues = if (showWeekly) weekly.map { it.avgLeanMassKg } else monthly.map { it.avgLeanBodyMassKg }
     val muscleValues = if (showWeekly) weekly.map { it.avgMuscleMassKg } else monthly.map { it.avgMuscleMassKg }
     val bodyFatValues = if (showWeekly) weekly.map { it.avgBodyFat } else monthly.map { it.avgBodyFatPercent }
+    val bmiValues = if (showWeekly) weekly.map { it.avgBmi } else monthly.map { it.avgBmi }
+    val ffmiValues = if (showWeekly) {
+        weekly.map { it.avgFfmi }
+    } else {
+        monthly.map { if (state.profile.useAdjustedFfmi) it.avgAdjustedFfmi else it.avgFfmi }
+    }
 
     fun trendSeries(label: String, color: Color, values: List<Double?>): TrendSeries {
         val points = values.mapIndexedNotNull { i, v -> v?.let { TrendPoint(i, it) } }
@@ -73,21 +80,29 @@ fun AnalyticsScreen(
     val leanColor = chartColors[1]
     val muscleColor = chartColors[2]
     val bodyFatColor = chartColors[3]
+    val bmiColor = MaterialTheme.colorScheme.primary.withAdaptiveHue(200f)
+    val ffmiColor = MaterialTheme.colorScheme.primary.withAdaptiveHue(280f)
 
     val compositionSeries = listOf(
         trendSeries("Weight", weightColor, weightValues),
         trendSeries("Lean mass", leanColor, leanValues),
         trendSeries("Muscle mass", muscleColor, muscleValues),
     )
-    val bodyFatPoints = bodyFatValues.mapIndexedNotNull { i, v ->
-        v?.let {
-            BarDatum(
-                label = labels.getOrElse(i) { "" },
-                value = it,
-                display = "${Units.formatNumber(it)}%",
-            )
+
+    fun simplePoints(values: List<Double?>, suffix: String = ""): List<BarDatum> =
+        values.mapIndexedNotNull { i, v ->
+            v?.let {
+                BarDatum(
+                    label = labels.getOrElse(i) { "" },
+                    value = it,
+                    display = "${Units.formatNumber(it)}$suffix",
+                )
+            }
         }
-    }
+
+    val bodyFatPoints = simplePoints(bodyFatValues, "%")
+    val bmiPoints = simplePoints(bmiValues)
+    val ffmiPoints = simplePoints(ffmiValues)
 
     Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
@@ -147,6 +162,34 @@ fun AnalyticsScreen(
                     color = bodyFatColor,
                     latestDisplay = bodyFatValues.lastOrNull { it != null }
                         ?.let { "Body fat ${Units.percentDisplay(it)}" },
+                )
+            }
+        }
+
+        item {
+            SectionCard(
+                title = if (showWeekly) "Weekly average BMI" else "Monthly average BMI",
+            ) {
+                SimpleTrendChart(
+                    points = bmiPoints,
+                    color = bmiColor,
+                    latestDisplay = bmiValues.lastOrNull { it != null }
+                        ?.let { "BMI ${Units.numberDisplay(it, 1)}" },
+                )
+            }
+        }
+
+        item {
+            val name = if (state.profile.useAdjustedFfmi) "adjusted FFMI" else "FFMI"
+            val displayName = if (state.profile.useAdjustedFfmi) "Adjusted FFMI" else "FFMI"
+            SectionCard(
+                title = if (showWeekly) "Weekly average $name" else "Monthly average $name",
+            ) {
+                SimpleTrendChart(
+                    points = ffmiPoints,
+                    color = ffmiColor,
+                    latestDisplay = ffmiValues.lastOrNull { it != null }
+                        ?.let { "$displayName ${Units.numberDisplay(it, 1)}" },
                 )
             }
         }

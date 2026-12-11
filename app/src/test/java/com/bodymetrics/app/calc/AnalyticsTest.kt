@@ -50,6 +50,26 @@ class AnalyticsTest {
     }
 
     @Test
+    fun `weekly and monthly averages include bmi and ffmi when height is known`() {
+        val data = listOf(
+            measurement("2024-01-01", 80.0, 20.0),
+            measurement("2024-01-03", 82.0, 22.0),
+        )
+        val week = Analytics.weeklyAverages(
+            measurements = data,
+            weekStart = WeekStart.MONDAY,
+            zone = zone,
+            heightM = 1.8,
+        ).single()
+        assertEquals(25.0, week.avgBmi!!, delta)
+        assertEquals(week.avgFfmi!!, week.avgAdjustedFfmi!!, delta)
+
+        val month = Analytics.monthlyAverages(data, zone, heightM = 1.8).single()
+        assertEquals(25.0, month.avgBmi!!, delta)
+        assertEquals(month.avgFfmi!!, month.avgAdjustedFfmi!!, delta)
+    }
+
+    @Test
     fun `weekly averages bucket by sunday`() {
         val data = listOf(
             measurement("2024-01-01", 80.0, 20.0),

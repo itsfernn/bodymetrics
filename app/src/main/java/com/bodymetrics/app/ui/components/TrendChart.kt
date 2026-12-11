@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -163,6 +165,7 @@ data class TrendSeries(
  * Multi-series line chart sharing one kg scale (e.g. weight + lean + muscle).
  * Each point is labelled with its value; a compact legend shows the latest value.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MultiTrendChart(
     series: List<TrendSeries>,
@@ -186,7 +189,10 @@ fun MultiTrendChart(
     val gridColor = MaterialTheme.colorScheme.outlineVariant
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             nonEmpty.forEach { s ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(

@@ -20,6 +20,8 @@ data class WeekChange(
     val avgBodyFat: Double?,
     val avgLeanMassKg: Double?,
     val avgMuscleMassKg: Double?,
+    val avgBmi: Double?,
+    val avgFfmi: Double?,
     val changeFromPrevious: Double?,
     val count: Int,
 )
@@ -56,7 +58,12 @@ class AnalyticsViewModel(
 
     private fun buildState(profile: UserProfile, all: List<Measurement>): AnalyticsUiState {
         val zone = java.time.ZoneId.systemDefault()
-        val summaries = Analytics.weeklyAverages(all, profile.weekStart, zone)
+        val summaries = Analytics.weeklyAverages(
+            measurements = all,
+            weekStart = profile.weekStart,
+            zone = zone,
+            heightM = profile.heightMeters,
+        )
         val weeks: List<WeekChange> = summaries.mapIndexed { index, s ->
             val prev = summaries.getOrNull(index - 1)?.avgWeightKg
             WeekChange(
@@ -65,12 +72,18 @@ class AnalyticsViewModel(
                 avgBodyFat = s.avgBodyFatPercent,
                 avgLeanMassKg = s.avgLeanBodyMassKg,
                 avgMuscleMassKg = s.avgMuscleMassKg,
+                avgBmi = s.avgBmi,
+                avgFfmi = if (profile.useAdjustedFfmi) s.avgAdjustedFfmi else s.avgFfmi,
                 changeFromPrevious = s.avgWeightKg?.let { c -> prev?.let { c - it } },
                 count = s.count,
             )
         }
 
-        val months = Analytics.monthlyAverages(all, zone)
+        val months = Analytics.monthlyAverages(
+            measurements = all,
+            zone = zone,
+            heightM = profile.heightMeters,
+        )
         val today = LocalDate.now(zone)
         val currentMonth = java.time.YearMonth.from(today)
         val lastMonth = currentMonth.minusMonths(1)

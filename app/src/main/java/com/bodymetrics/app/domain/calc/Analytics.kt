@@ -23,6 +23,9 @@ object Analytics {
         val avgBodyFatPercent: Double?,
         val avgLeanBodyMassKg: Double?,
         val avgMuscleMassKg: Double?,
+        val avgBmi: Double?,
+        val avgFfmi: Double?,
+        val avgAdjustedFfmi: Double?,
         val count: Int,
     )
 
@@ -32,6 +35,9 @@ object Analytics {
         val avgBodyFatPercent: Double?,
         val avgLeanBodyMassKg: Double?,
         val avgMuscleMassKg: Double?,
+        val avgBmi: Double?,
+        val avgFfmi: Double?,
+        val avgAdjustedFfmi: Double?,
         val count: Int,
     )
 
@@ -86,11 +92,13 @@ object Analytics {
         measurements: List<Measurement>,
         weekStart: WeekStart = WeekStart.MONDAY,
         zone: ZoneId = ZoneId.systemDefault(),
+        heightM: Double? = null,
     ): List<WeekSummary> {
         val firstDay = weekStart.toDayOfWeek()
         return measurements
             .groupBy { startOfWeek(it.timestamp, firstDay, zone) }
             .map { (week, items) ->
+                val metrics = heightM?.let { h -> items.map { BodyComposition.compute(it, h) } }
                 WeekSummary(
                     weekStart = week,
                     avgWeightKg = mean(items.map { it.weightKg }),
@@ -99,6 +107,9 @@ object Analytics {
                         leanBodyMassKgOrNull(it)
                     }),
                     avgMuscleMassKg = meanNonNull(items.mapNotNull { it.muscleMassKg }),
+                    avgBmi = meanNonNull(metrics.orEmpty().mapNotNull { it.bmi }),
+                    avgFfmi = meanNonNull(metrics.orEmpty().mapNotNull { it.ffmi }),
+                    avgAdjustedFfmi = meanNonNull(metrics.orEmpty().mapNotNull { it.adjustedFfmi }),
                     count = items.size,
                 )
             }
@@ -108,10 +119,12 @@ object Analytics {
     fun monthlyAverages(
         measurements: List<Measurement>,
         zone: ZoneId = ZoneId.systemDefault(),
+        heightM: Double? = null,
     ): List<MonthSummary> =
         measurements
             .groupBy { YearMonth.from(it.timestamp.atZone(zone)) }
             .map { (month, items) ->
+                val metrics = heightM?.let { h -> items.map { BodyComposition.compute(it, h) } }
                 MonthSummary(
                     month = month,
                     avgWeightKg = mean(items.map { it.weightKg }),
@@ -120,6 +133,9 @@ object Analytics {
                         leanBodyMassKgOrNull(it)
                     }),
                     avgMuscleMassKg = meanNonNull(items.mapNotNull { it.muscleMassKg }),
+                    avgBmi = meanNonNull(metrics.orEmpty().mapNotNull { it.bmi }),
+                    avgFfmi = meanNonNull(metrics.orEmpty().mapNotNull { it.ffmi }),
+                    avgAdjustedFfmi = meanNonNull(metrics.orEmpty().mapNotNull { it.adjustedFfmi }),
                     count = items.size,
                 )
             }
