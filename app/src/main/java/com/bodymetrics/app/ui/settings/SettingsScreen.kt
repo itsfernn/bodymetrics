@@ -49,9 +49,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bodymetrics.app.domain.model.Goals
 import com.bodymetrics.app.domain.model.ReferenceSex
 import com.bodymetrics.app.domain.model.ThemeMode
 import com.bodymetrics.app.domain.model.UnitSystem
+import com.bodymetrics.app.domain.model.UserProfile
 import com.bodymetrics.app.domain.model.WeekStart
 import com.bodymetrics.app.ui.AppViewModelProvider
 import com.bodymetrics.app.ui.components.SectionCard
@@ -124,205 +126,47 @@ fun SettingsScreen(
             }
 
             item {
-                SectionCard(title = "Profile") {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        SettingRow(
-                            label = "Height",
-                            value = Units.heightDisplay(state.profile.heightCm, state.profile.unitSystem)
-                                ?: "Not set",
-                            actionLabel = "Edit",
-                            onAction = { showHeightDialog = true },
-                        )
-                        SettingRow(
-                            label = "Date of birth",
-                            value = state.profile.dateOfBirth?.let {
-                                Units.dateDisplay(it)
-                            } ?: "Not set",
-                            actionLabel = if (state.profile.dateOfBirth == null) "Set" else "Edit",
-                            onAction = { showDobPicker = true },
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Sex", style = MaterialTheme.typography.titleSmall)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(
-                                    selected = state.profile.referenceSex == ReferenceSex.MALE,
-                                    onClick = { viewModel.setReferenceSex(ReferenceSex.MALE) },
-                                    label = { Text("Male") },
-                                )
-                                FilterChip(
-                                    selected = state.profile.referenceSex == ReferenceSex.FEMALE,
-                                    onClick = { viewModel.setReferenceSex(ReferenceSex.FEMALE) },
-                                    label = { Text("Female") },
-                                )
-                                FilterChip(
-                                    selected = state.profile.referenceSex == null,
-                                    onClick = { viewModel.setReferenceSex(null) },
-                                    label = { Text("Not set") },
-                                )
-                            }
-                        }
-                    }
-                }
+                ProfileSection(
+                    profile = state.profile,
+                    onEditHeight = { showHeightDialog = true },
+                    onEditDob = { showDobPicker = true },
+                    onSetReferenceSex = viewModel::setReferenceSex,
+                )
             }
 
             item {
-                SectionCard(title = "Preferences") {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Preferred units", style = MaterialTheme.typography.titleSmall)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(
-                                    selected = state.profile.unitSystem == UnitSystem.METRIC,
-                                    onClick = { viewModel.setUnitSystem(UnitSystem.METRIC) },
-                                    label = { Text("kg / cm") },
-                                )
-                                FilterChip(
-                                    selected = state.profile.unitSystem == UnitSystem.IMPERIAL,
-                                    onClick = { viewModel.setUnitSystem(UnitSystem.IMPERIAL) },
-                                    label = { Text("lb / ft") },
-                                )
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("First day of week", style = MaterialTheme.typography.titleSmall)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(
-                                    selected = state.profile.weekStart == WeekStart.MONDAY,
-                                    onClick = { viewModel.setWeekStart(WeekStart.MONDAY) },
-                                    label = { Text("Monday") },
-                                )
-                                FilterChip(
-                                    selected = state.profile.weekStart == WeekStart.SUNDAY,
-                                    onClick = { viewModel.setWeekStart(WeekStart.SUNDAY) },
-                                    label = { Text("Sunday") },
-                                )
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Theme", style = MaterialTheme.typography.titleSmall)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(
-                                    selected = state.profile.themeMode == ThemeMode.SYSTEM,
-                                    onClick = { viewModel.setThemeMode(ThemeMode.SYSTEM) },
-                                    label = { Text("System") },
-                                )
-                                FilterChip(
-                                    selected = state.profile.themeMode == ThemeMode.LIGHT,
-                                    onClick = { viewModel.setThemeMode(ThemeMode.LIGHT) },
-                                    label = { Text("Light") },
-                                )
-                                FilterChip(
-                                    selected = state.profile.themeMode == ThemeMode.DARK,
-                                    onClick = { viewModel.setThemeMode(ThemeMode.DARK) },
-                                    label = { Text("Dark") },
-                                )
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Material You colors", style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    text = "Use your wallpaper-based adaptive palette (Android 12+).",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Switch(
-                                checked = state.profile.dynamicColor,
-                                onCheckedChange = { viewModel.setDynamicColor(it) },
-                            )
-                        }
-                    }
-                }
+                PreferencesSection(
+                    profile = state.profile,
+                    onSetUnitSystem = viewModel::setUnitSystem,
+                    onSetWeekStart = viewModel::setWeekStart,
+                    onSetThemeMode = viewModel::setThemeMode,
+                    onSetDynamicColor = viewModel::setDynamicColor,
+                )
             }
 
             item {
-                SectionCard(title = "Goal") {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        SettingRow(
-                            label = "Target weight",
-                            value = state.goals.targetWeightKg?.let {
-                                Units.weightDisplay(it, state.profile.unitSystem)
-                            } ?: "Not set",
-                            actionLabel = if (state.goals.targetWeightKg == null) "Set" else "Edit",
-                            onAction = { showWeightGoalDialog = true },
-                        )
-                        SettingRow(
-                            label = "Target date",
-                            value = state.goals.targetDate?.let {
-                                Units.dateDisplay(it)
-                            } ?: "Not set",
-                            actionLabel = if (state.goals.targetDate == null) "Set" else "Edit",
-                            onAction = { showGoalDatePicker = true },
-                        )
-                    }
-                }
+                GoalSection(
+                    goals = state.goals,
+                    unit = state.profile.unitSystem,
+                    onEditWeight = { showWeightGoalDialog = true },
+                    onEditDate = { showGoalDatePicker = true },
+                )
             }
 
             item {
-                SectionCard(
-                    title = "Data",
-                    subtitle = "${state.measurementCount} measurements stored on this device",
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        DataActionRow(
-                            icon = Icons.Rounded.Bluetooth,
-                            title = "Connect RENPHO scale",
-                            subtitle = "Scan for a Bluetooth scale (ES-CS20M)",
-                            onClick = onOpenBleScale,
-                        )
-                        DataActionRow(
-                            icon = Icons.Rounded.Upload,
-                            title = "Export CSV",
-                            subtitle = "Save all measurements as a spreadsheet",
-                            onClick = {
-                                createCsv.launch("bodymetrics-export-${LocalDate.now()}.csv")
-                            },
-                        )
-                        DataActionRow(
-                            icon = Icons.Rounded.Download,
-                            title = "Import CSV",
-                            subtitle = "Add measurements from a CSV file",
-                            onClick = { openCsv.launch(arrayOf("*/*")) },
-                        )
-                        DataActionRow(
-                            icon = Icons.Rounded.Restore,
-                            title = "Backup",
-                            subtitle = "Full backup of measurements, profile and goals",
-                            onClick = {
-                                createBackup.launch("bodymetrics-backup-${LocalDate.now()}.json")
-                            },
-                        )
-                        DataActionRow(
-                            icon = Icons.Rounded.Download,
-                            title = "Restore backup",
-                            subtitle = "Merge a JSON backup into this device",
-                            onClick = { openBackup.launch(arrayOf("application/json", "*/*")) },
-                        )
-                        DataActionRow(
-                            icon = Icons.Rounded.Upload,
-                            title = "Load demo data",
-                            subtitle = "Add clearly labelled sample measurements",
-                            onClick = viewModel::loadDemoData,
-                        )
-                    }
-                }
+                DataSection(
+                    measurementCount = state.measurementCount,
+                    onOpenBleScale = onOpenBleScale,
+                    onExportCsv = { createCsv.launch("bodymetrics-export-${LocalDate.now()}.csv") },
+                    onImportCsv = { openCsv.launch(arrayOf("*/*")) },
+                    onBackup = { createBackup.launch("bodymetrics-backup-${LocalDate.now()}.json") },
+                    onRestore = { openBackup.launch(arrayOf("application/json", "*/*")) },
+                    onLoadDemo = viewModel::loadDemoData,
+                )
             }
 
             item {
-                SectionCard(title = "Danger zone") {
-                    OutlinedButton(
-                        onClick = { showClearConfirm = true },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(Icons.Rounded.DeleteForever, contentDescription = null)
-                        Text("Clear all data", modifier = Modifier.padding(start = 8.dp))
-                    }
-                }
+                DangerZoneSection(onClearData = { showClearConfirm = true })
             }
 
             item {
@@ -429,6 +273,223 @@ fun SettingsScreen(
                 TextButton(onClick = { showClearConfirm = false }) { Text("Cancel") }
             },
         )
+    }
+}
+
+@Composable
+private fun ProfileSection(
+    profile: UserProfile,
+    onEditHeight: () -> Unit,
+    onEditDob: () -> Unit,
+    onSetReferenceSex: (ReferenceSex?) -> Unit,
+) {
+    SectionCard(title = "Profile") {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            SettingRow(
+                label = "Height",
+                value = Units.heightDisplay(profile.heightCm, profile.unitSystem) ?: "Not set",
+                actionLabel = "Edit",
+                onAction = onEditHeight,
+            )
+            SettingRow(
+                label = "Date of birth",
+                value = profile.dateOfBirth?.let { Units.dateDisplay(it) } ?: "Not set",
+                actionLabel = if (profile.dateOfBirth == null) "Set" else "Edit",
+                onAction = onEditDob,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Sex", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = profile.referenceSex == ReferenceSex.MALE,
+                        onClick = { onSetReferenceSex(ReferenceSex.MALE) },
+                        label = { Text("Male") },
+                    )
+                    FilterChip(
+                        selected = profile.referenceSex == ReferenceSex.FEMALE,
+                        onClick = { onSetReferenceSex(ReferenceSex.FEMALE) },
+                        label = { Text("Female") },
+                    )
+                    FilterChip(
+                        selected = profile.referenceSex == null,
+                        onClick = { onSetReferenceSex(null) },
+                        label = { Text("Not set") },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreferencesSection(
+    profile: UserProfile,
+    onSetUnitSystem: (UnitSystem) -> Unit,
+    onSetWeekStart: (WeekStart) -> Unit,
+    onSetThemeMode: (ThemeMode) -> Unit,
+    onSetDynamicColor: (Boolean) -> Unit,
+) {
+    SectionCard(title = "Preferences") {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Preferred units", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = profile.unitSystem == UnitSystem.METRIC,
+                        onClick = { onSetUnitSystem(UnitSystem.METRIC) },
+                        label = { Text("kg / cm") },
+                    )
+                    FilterChip(
+                        selected = profile.unitSystem == UnitSystem.IMPERIAL,
+                        onClick = { onSetUnitSystem(UnitSystem.IMPERIAL) },
+                        label = { Text("lb / ft") },
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("First day of week", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = profile.weekStart == WeekStart.MONDAY,
+                        onClick = { onSetWeekStart(WeekStart.MONDAY) },
+                        label = { Text("Monday") },
+                    )
+                    FilterChip(
+                        selected = profile.weekStart == WeekStart.SUNDAY,
+                        onClick = { onSetWeekStart(WeekStart.SUNDAY) },
+                        label = { Text("Sunday") },
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Theme", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = profile.themeMode == ThemeMode.SYSTEM,
+                        onClick = { onSetThemeMode(ThemeMode.SYSTEM) },
+                        label = { Text("System") },
+                    )
+                    FilterChip(
+                        selected = profile.themeMode == ThemeMode.LIGHT,
+                        onClick = { onSetThemeMode(ThemeMode.LIGHT) },
+                        label = { Text("Light") },
+                    )
+                    FilterChip(
+                        selected = profile.themeMode == ThemeMode.DARK,
+                        onClick = { onSetThemeMode(ThemeMode.DARK) },
+                        label = { Text("Dark") },
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Material You colors", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = "Use your wallpaper-based adaptive palette (Android 12+).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = profile.dynamicColor, onCheckedChange = onSetDynamicColor)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GoalSection(
+    goals: Goals,
+    unit: UnitSystem,
+    onEditWeight: () -> Unit,
+    onEditDate: () -> Unit,
+) {
+    SectionCard(title = "Goal") {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            SettingRow(
+                label = "Target weight",
+                value = goals.targetWeightKg?.let { Units.weightDisplay(it, unit) } ?: "Not set",
+                actionLabel = if (goals.targetWeightKg == null) "Set" else "Edit",
+                onAction = onEditWeight,
+            )
+            SettingRow(
+                label = "Target date",
+                value = goals.targetDate?.let { Units.dateDisplay(it) } ?: "Not set",
+                actionLabel = if (goals.targetDate == null) "Set" else "Edit",
+                onAction = onEditDate,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DataSection(
+    measurementCount: Int,
+    onOpenBleScale: () -> Unit,
+    onExportCsv: () -> Unit,
+    onImportCsv: () -> Unit,
+    onBackup: () -> Unit,
+    onRestore: () -> Unit,
+    onLoadDemo: () -> Unit,
+) {
+    SectionCard(
+        title = "Data",
+        subtitle = "$measurementCount measurements stored on this device",
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            DataActionRow(
+                icon = Icons.Rounded.Bluetooth,
+                title = "Connect RENPHO scale",
+                subtitle = "Scan for a Bluetooth scale (ES-CS20M)",
+                onClick = onOpenBleScale,
+            )
+            DataActionRow(
+                icon = Icons.Rounded.Upload,
+                title = "Export CSV",
+                subtitle = "Save all measurements as a spreadsheet",
+                onClick = onExportCsv,
+            )
+            DataActionRow(
+                icon = Icons.Rounded.Download,
+                title = "Import CSV",
+                subtitle = "Add measurements from a CSV file",
+                onClick = onImportCsv,
+            )
+            DataActionRow(
+                icon = Icons.Rounded.Restore,
+                title = "Backup",
+                subtitle = "Full backup of measurements, profile and goals",
+                onClick = onBackup,
+            )
+            DataActionRow(
+                icon = Icons.Rounded.Download,
+                title = "Restore backup",
+                subtitle = "Merge a JSON backup into this device",
+                onClick = onRestore,
+            )
+            DataActionRow(
+                icon = Icons.Rounded.Upload,
+                title = "Load demo data",
+                subtitle = "Add clearly labelled sample measurements",
+                onClick = onLoadDemo,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DangerZoneSection(onClearData: () -> Unit) {
+    SectionCard(title = "Danger zone") {
+        OutlinedButton(
+            onClick = onClearData,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Rounded.DeleteForever, contentDescription = null)
+            Text("Clear all data", modifier = Modifier.padding(start = 8.dp))
+        }
     }
 }
 
