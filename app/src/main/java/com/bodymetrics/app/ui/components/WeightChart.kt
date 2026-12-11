@@ -1,8 +1,5 @@
 package com.bodymetrics.app.ui.components
 
-import android.text.Layout
-import android.text.SpannableStringBuilder
-import android.text.style.ForegroundColorSpan
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -17,22 +14,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
-import com.bodymetrics.app.domain.model.UnitSystem
 import com.bodymetrics.app.domain.calc.GoalPace
+import com.bodymetrics.app.domain.model.UnitSystem
 import com.bodymetrics.app.ui.dashboard.ChartPoint
-import com.bodymetrics.app.ui.theme.GoalColor
 import com.bodymetrics.app.util.Units
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisGuidelineComponent
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLineComponent
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottom
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStart
 import com.patrykandpatrick.vico.compose.cartesian.layer.continuous
 import com.patrykandpatrick.vico.compose.cartesian.layer.dashed
@@ -42,16 +38,13 @@ import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLa
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
-import com.patrykandpatrick.vico.compose.common.component.fixed
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
-import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
-import com.patrykandpatrick.vico.compose.common.component.shadow
 import com.patrykandpatrick.vico.compose.common.fill
 import com.patrykandpatrick.vico.compose.common.insets
-import com.patrykandpatrick.vico.compose.common.shape.markerCorneredShape
+import com.patrykandpatrick.vico.compose.common.shader.verticalGradient
+import com.patrykandpatrick.vico.core.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.core.cartesian.CartesianMeasuringContext
 import com.patrykandpatrick.vico.core.cartesian.Zoom
-import com.patrykandpatrick.vico.core.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.core.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModel
 import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
@@ -60,16 +53,19 @@ import com.patrykandpatrick.vico.core.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
 import com.patrykandpatrick.vico.core.cartesian.layer.CartesianLayerDimensions
 import com.patrykandpatrick.vico.core.cartesian.layer.CartesianLayerMargins
+import com.patrykandpatrick.vico.core.cartesian.layer.HorizontalCartesianLayerMargins
 import com.patrykandpatrick.vico.core.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.core.cartesian.marker.CartesianMarker
-import com.patrykandpatrick.vico.core.cartesian.marker.DefaultCartesianMarker
+import com.patrykandpatrick.vico.core.cartesian.marker.CartesianMarkerVisibilityListener
 import com.patrykandpatrick.vico.core.cartesian.marker.LineCartesianLayerMarkerTarget
 import com.patrykandpatrick.vico.core.common.Fill
 import com.patrykandpatrick.vico.core.common.LayeredComponent
+import com.patrykandpatrick.vico.core.common.component.Component
 import com.patrykandpatrick.vico.core.common.component.ShapeComponent
 import com.patrykandpatrick.vico.core.common.component.Shadow
-import com.patrykandpatrick.vico.core.common.component.TextComponent
 import com.patrykandpatrick.vico.core.common.shape.CorneredShape
+import com.patrykandpatrick.vico.core.common.shape.Shape
+import com.patrykandpatrick.vico.core.common.shader.ShaderProvider
 import java.text.DecimalFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -77,11 +73,6 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
-import kotlin.math.roundToInt
-
-private const val MARKER_SHADOW_RADIUS_DP = 4f
-private const val MARKER_SHADOW_DY_DP = 2f
-private const val CLIPPING_FREE_SHADOW_RADIUS_MULTIPLIER = 1.4f
 
 private fun niceStep(raw: Double): Double {
     if (raw <= 0.0 || !raw.isFinite()) return 1.0
@@ -96,17 +87,45 @@ private fun niceStep(raw: Double): Double {
     return nice * magnitude
 }
 
+private data class ScrubReadout(
+    val date: LocalDate,
+    val measurement: Double?,
+    val average: Double?,
+)
+
+private fun List<CartesianMarker.Target>.toScrubReadout(
+    dates: List<LocalDate>,
+    averageArgb: Int,
+): ScrubReadout? {
+    val lineTarget = firstOrNull { it is LineCartesianLayerMarkerTarget }
+        as? LineCartesianLayerMarkerTarget
+        ?: return null
+    if (lineTarget.points.isEmpty()) return null
+    val date = dates.getOrNull(lineTarget.points.first().entry.x.toInt()) ?: return null
+    var measurement: Double? = null
+    var average: Double? = null
+    lineTarget.points.forEach { point ->
+        when {
+            Color(point.color).alpha < 0.05f -> measurement = point.entry.y
+            point.color == averageArgb -> average = point.entry.y
+        }
+    }
+    return ScrubReadout(date, measurement, average)
+}
+
 @Composable
 fun WeightTrendChart(
     points: List<ChartPoint>,
     unit: UnitSystem,
-    lineColor: Color,
-    rollingColor: Color,
     goalWeightKg: Double? = null,
     goalDate: LocalDate? = null,
     modifier: Modifier = Modifier,
 ) {
     val modelProducer = remember { CartesianChartModelProducer() }
+
+    val measurementColor = MaterialTheme.colorScheme.tertiary
+    val averageColor = MaterialTheme.colorScheme.primary
+    val goalColor = MaterialTheme.colorScheme.secondary
 
     val rawPairs = points.mapNotNull { p ->
         p.rawWeight?.let { p.date to it }
@@ -162,7 +181,9 @@ fun WeightTrendChart(
         }
     }
 
-    val weightFormat = DecimalFormat("#,##0.0")
+    val weightFormat = remember { DecimalFormat("#,##0.0") }
+    val unitLabel = Units.weightUnitLabel(unit)
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("d MMM yyyy") }
 
     val allValues = buildList {
         addAll(rawY)
@@ -184,50 +205,61 @@ fun WeightTrendChart(
             weightFormat.format(value)
         }
     }
-    val markerFormatter = remember(points, unit) {
-        DefaultCartesianMarker.ValueFormatter { context, targets ->
-            val builder = SpannableStringBuilder()
-            val lineTarget = targets.firstOrNull() as? LineCartesianLayerMarkerTarget
-            if (lineTarget != null && lineTarget.points.isNotEmpty()) {
-                val xIndex = lineTarget.points.first().entry.x.toInt()
-                val date = dateForIndex.getOrNull(xIndex)
-                if (date != null) {
-                    builder.append(date.format(DateTimeFormatter.ofPattern("d MMM yyyy")))
-                }
-                for (point in lineTarget.points) {
-                    if (builder.isNotEmpty()) builder.append('\n')
-                    builder.append(
-                        weightFormat.format(point.entry.y),
-                        ForegroundColorSpan(point.color),
-                        android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
-                    )
-                }
+    val averageArgb = averageColor.toArgb()
+    val scrubReadout = remember { mutableStateOf<ScrubReadout?>(null) }
+    val scrubListener = remember(dateForIndex, averageArgb) {
+        object : CartesianMarkerVisibilityListener {
+            override fun onShown(
+                marker: CartesianMarker,
+                targets: List<CartesianMarker.Target>,
+            ) {
+                scrubReadout.value = targets.toScrubReadout(dateForIndex, averageArgb)
             }
-            builder
+
+            override fun onUpdated(
+                marker: CartesianMarker,
+                targets: List<CartesianMarker.Target>,
+            ) {
+                scrubReadout.value = targets.toScrubReadout(dateForIndex, averageArgb)
+            }
+
+            override fun onHidden(marker: CartesianMarker) {
+                scrubReadout.value = null
+            }
         }
     }
+    val touchMarker = rememberScrubMarker(averageColor)
 
-    val marker = rememberChartMarker(markerFormatter)
-
+    val areaShader = remember(averageColor) {
+        ShaderProvider.verticalGradient(
+            colors = arrayOf(
+                averageColor.copy(alpha = 0.30f),
+                averageColor.copy(alpha = 0.0f),
+            ),
+        )
+    }
+    val measurementPoint = rememberShapeComponent(
+        fill = fill(measurementColor.copy(alpha = 0.45f)),
+        shape = CorneredShape.Pill,
+    )
     val rawLineSpec = LineCartesianLayer.rememberLine(
-        fill = LineCartesianLayer.LineFill.single(fill(lineColor)),
-        stroke = LineCartesianLayer.LineStroke.continuous(thickness = 2.dp),
+        fill = LineCartesianLayer.LineFill.single(fill(Color.Transparent)),
+        stroke = LineCartesianLayer.LineStroke.continuous(thickness = 0.dp),
         pointProvider = LineCartesianLayer.PointProvider.single(
-            LineCartesianLayer.point(
-                rememberShapeComponent(fill(lineColor), CorneredShape.Pill),
-                size = 4.dp,
-            )
+            LineCartesianLayer.point(measurementPoint, size = 5.dp),
         ),
     )
     val rollingLineSpec = LineCartesianLayer.rememberLine(
-        fill = LineCartesianLayer.LineFill.single(fill(rollingColor)),
-        stroke = LineCartesianLayer.LineStroke.continuous(thickness = 2.5.dp),
+        fill = LineCartesianLayer.LineFill.single(fill(averageColor)),
+        stroke = LineCartesianLayer.LineStroke.continuous(thickness = 3.dp),
+        areaFill = LineCartesianLayer.AreaFill.single(fill(areaShader)),
+        pointConnector = LineCartesianLayer.PointConnector.cubic(),
     )
     val goalLineSpec = LineCartesianLayer.rememberLine(
-        fill = LineCartesianLayer.LineFill.single(fill(GoalColor)),
+        fill = LineCartesianLayer.LineFill.single(fill(goalColor.copy(alpha = 0.6f))),
         stroke = LineCartesianLayer.LineStroke.dashed(
-            thickness = 1.6.dp,
-            dashLength = 5.dp,
+            thickness = 1.4.dp,
+            dashLength = 6.dp,
             gapLength = 5.dp,
         ),
     )
@@ -238,14 +270,26 @@ fun WeightTrendChart(
     }
 
     Column(modifier = modifier) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LegendItem(color = lineColor, label = "Measurements")
-            LegendItem(color = rollingColor, label = "7-day average")
-            if (showPace) {
-                LegendItem(color = GoalColor, label = "Goal pace")
+        val readout = scrubReadout.value
+        if (readout != null) {
+            ScrubReadoutRow(
+                readout = readout,
+                measurementColor = measurementColor,
+                averageColor = averageColor,
+                unitLabel = unitLabel,
+                weightFormat = weightFormat,
+                dateFormatter = dateFormatter,
+            )
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LegendItem(color = measurementColor.copy(alpha = 0.55f), label = "Measurements")
+                LegendItem(color = averageColor, label = "7-day average")
+                if (showPace) {
+                    LegendItem(color = goalColor.copy(alpha = 0.6f), label = "Goal pace")
+                }
             }
         }
         if (rawX.isNotEmpty() || rollingX.isNotEmpty()) {
@@ -257,14 +301,15 @@ fun WeightTrendChart(
                             rangeProvider = rangeProvider,
                         ),
                         startAxis = VerticalAxis.rememberStart(
+                            line = null,
                             label = rememberAxisLabelComponent(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             ),
-                            line = rememberAxisLineComponent(
-                                fill = fill(MaterialTheme.colorScheme.outlineVariant),
-                            ),
                             guideline = rememberAxisGuidelineComponent(
-                                fill = fill(MaterialTheme.colorScheme.outlineVariant),
+                                fill = fill(
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.16f),
+                                ),
+                                shape = Shape.Rectangle,
                             ),
                             valueFormatter = startAxisFormatter,
                             itemPlacer = VerticalAxis.ItemPlacer.step(
@@ -273,7 +318,8 @@ fun WeightTrendChart(
                             ),
                         ),
                         bottomAxis = null,
-                        marker = marker,
+                        marker = touchMarker,
+                        markerVisibilityListener = scrubListener,
                     ),
                     modelProducer = modelProducer,
                     animateIn = true,
@@ -344,86 +390,122 @@ private fun LegendItem(color: Color, label: String) {
 }
 
 @Composable
-private fun rememberChartMarker(
-    valueFormatter: DefaultCartesianMarker.ValueFormatter,
-): CartesianMarker {
-    val labelBackgroundShape = markerCorneredShape(CorneredShape.Corner.Rounded)
-    val labelBackground = rememberShapeComponent(
-        fill = fill(MaterialTheme.colorScheme.surfaceContainer),
-        shape = labelBackgroundShape,
-        shadow = shadow(
-            radius = MARKER_SHADOW_RADIUS_DP.dp,
-            y = MARKER_SHADOW_DY_DP.dp,
-        ),
-    )
-    val label = rememberTextComponent(
-        color = MaterialTheme.colorScheme.onSurface,
-        textAlignment = Layout.Alignment.ALIGN_CENTER,
-        padding = insets(8.dp, 4.dp),
-        background = labelBackground,
-        minWidth = TextComponent.MinWidth.fixed(40.dp),
-    )
+private fun ScrubReadoutRow(
+    readout: ScrubReadout,
+    measurementColor: Color,
+    averageColor: Color,
+    unitLabel: String,
+    weightFormat: DecimalFormat,
+    dateFormatter: DateTimeFormatter,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = readout.date.format(dateFormatter),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        readout.measurement?.let {
+            LegendItem(
+                color = measurementColor.copy(alpha = 0.65f),
+                label = "Meas. ${weightFormat.format(it)} $unitLabel",
+            )
+        }
+        readout.average?.let {
+            LegendItem(
+                color = averageColor,
+                label = "Avg ${weightFormat.format(it)} $unitLabel",
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberScrubMarker(highlightColor: Color): CartesianMarker {
     val indicatorFrontComponent =
         rememberShapeComponent(fill(MaterialTheme.colorScheme.surface), CorneredShape.Pill)
     val indicatorCenterComponent = rememberShapeComponent(shape = CorneredShape.Pill)
     val indicatorRearComponent = rememberShapeComponent(shape = CorneredShape.Pill)
-    val indicator = LayeredComponent(
-        back = indicatorRearComponent,
-        front = LayeredComponent(
-            back = indicatorCenterComponent,
-            front = indicatorFrontComponent,
-            padding = insets(5.dp),
-        ),
-        padding = insets(10.dp),
-    )
-    return remember(label, valueFormatter, indicator) {
-        object : DefaultCartesianMarker(
-            label = label,
-            valueFormatter = valueFormatter,
-            indicator = { color ->
-                LayeredComponent(
+    val highlightArgb = highlightColor.toArgb()
+    val indicatorForColor: (Int) -> Component = remember(
+        indicatorFrontComponent,
+        indicatorCenterComponent,
+        indicatorRearComponent,
+    ) {
+        { color ->
+            LayeredComponent(
+                back = ShapeComponent(
+                    Fill(ColorUtils.setAlphaComponent(color, 38)),
+                    CorneredShape.Pill,
+                ),
+                front = LayeredComponent(
                     back = ShapeComponent(
-                        Fill(ColorUtils.setAlphaComponent(color, 38)),
-                        CorneredShape.Pill,
+                        fill = Fill(color),
+                        shape = CorneredShape.Pill,
+                        shadow = Shadow(radiusDp = 12f, color = color),
                     ),
-                    front = LayeredComponent(
-                        back = ShapeComponent(
-                            fill = Fill(color),
-                            shape = CorneredShape.Pill,
-                            shadow = Shadow(radiusDp = 12f, color = color),
-                        ),
-                        front = indicatorFrontComponent,
-                        padding = insets(5.dp),
-                    ),
-                    padding = insets(10.dp),
-                )
-            },
+                    front = indicatorFrontComponent,
+                    padding = insets(5.dp),
+                ),
+                padding = insets(10.dp),
+            )
+        }
+    }
+    return remember(indicatorForColor, highlightArgb) {
+        ScrubMarker(
+            indicatorForColor = indicatorForColor,
+            shouldShow = { color -> color == highlightArgb },
             indicatorSizeDp = 36f,
-        ) {
-            override fun updateLayerMargins(
-                context: CartesianMeasuringContext,
-                layerMargins: CartesianLayerMargins,
-                layerDimensions: CartesianLayerDimensions,
-                model: CartesianChartModel,
-            ) {
-                with(context) {
-                    val baseShadowMarginDp =
-                        CLIPPING_FREE_SHADOW_RADIUS_MULTIPLIER * MARKER_SHADOW_RADIUS_DP
-                    var topMargin = (baseShadowMarginDp - MARKER_SHADOW_DY_DP).pixels
-                    var bottomMargin = (baseShadowMarginDp + MARKER_SHADOW_DY_DP).pixels
-                    when (labelPosition) {
-                        LabelPosition.Top,
-                        LabelPosition.AbovePoint -> {
-                            topMargin += label.getHeight(context) + tickSizeDp.pixels
-                        }
-                        LabelPosition.Bottom -> {
-                            bottomMargin += label.getHeight(context) + tickSizeDp.pixels
-                        }
-                        LabelPosition.AroundPoint -> {}
+        )
+    }
+}
+
+private class ScrubMarker(
+    private val indicatorForColor: (Int) -> Component,
+    private val shouldShow: (Int) -> Boolean,
+    private val indicatorSizeDp: Float,
+) : CartesianMarker {
+    override fun drawUnderLayers(
+        context: CartesianDrawingContext,
+        targets: List<CartesianMarker.Target>,
+    ) = Unit
+
+    override fun drawOverLayers(
+        context: CartesianDrawingContext,
+        targets: List<CartesianMarker.Target>,
+    ) {
+        val halfSize = (indicatorSizeDp / 2f) * context.density
+        targets.forEach { target ->
+            if (target is LineCartesianLayerMarkerTarget) {
+                target.points.forEach { point ->
+                    if (shouldShow(point.color)) {
+                        indicatorForColor(point.color).draw(
+                            context,
+                            target.canvasX - halfSize,
+                            point.canvasY - halfSize,
+                            target.canvasX + halfSize,
+                            point.canvasY + halfSize,
+                        )
                     }
-                    layerMargins.ensureValuesAtLeast(top = topMargin, bottom = bottomMargin)
                 }
             }
         }
     }
+
+    override fun updateLayerMargins(
+        context: CartesianMeasuringContext,
+        layerMargins: CartesianLayerMargins,
+        layerDimensions: CartesianLayerDimensions,
+        model: CartesianChartModel,
+    ) = Unit
+
+    override fun updateHorizontalLayerMargins(
+        context: CartesianMeasuringContext,
+        layerMargins: HorizontalCartesianLayerMargins,
+        layerWidth: Float,
+        model: CartesianChartModel,
+    ) = Unit
 }

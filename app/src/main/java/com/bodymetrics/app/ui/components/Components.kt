@@ -23,8 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.bodymetrics.app.ui.theme.NegativeTrend
-import com.bodymetrics.app.ui.theme.PositiveTrend
+import com.bodymetrics.app.ui.theme.withAdaptiveHue
 
 @Composable
 fun SectionCard(
@@ -125,8 +124,8 @@ fun TrendBadge(delta: Double, format: (Double) -> String) {
     val isDown = delta < 0
     val isUp = delta > 0
     val color = when {
-        isDown -> NegativeTrend
-        isUp -> PositiveTrend
+        isDown -> MaterialTheme.colorScheme.error
+        isUp -> MaterialTheme.colorScheme.primary.withAdaptiveHue(145f)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Row(verticalAlignment = Alignment.CenterVertically) {

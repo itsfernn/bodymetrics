@@ -28,6 +28,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 /**
  * Minimal line/trend chart for a short series (weekly/monthly averages).
@@ -84,13 +85,11 @@ fun SimpleTrendChart(
             drawLine(gridColor, Offset(hPad, gy), Offset(hPad + plotW, gy), 1f)
         }
 
-        val path = Path()
-        points.forEachIndexed { i, p ->
-            val px = xAt(i)
-            val py = yAt(p.value)
-            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-        }
         if (n > 1) {
+            val path = smoothPath(
+                points = points.mapIndexed { i, p -> Offset(xAt(i), yAt(p.value)) },
+                plotHeight = plotH,
+            )
             drawPath(
                 path = path,
                 color = color,
@@ -215,12 +214,10 @@ fun MultiTrendChart(
             nonEmpty.forEach { s ->
                 val ordered = s.points.sortedBy { it.xIndex }
                 if (ordered.size > 1) {
-                    val path = Path()
-                    ordered.forEachIndexed { i, p ->
-                        val px = xAt(p.xIndex)
-                        val py = yAt(p.value)
-                        if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-                    }
+                    val path = smoothPath(
+                        points = ordered.map { p -> Offset(xAt(p.xIndex), yAt(p.value)) },
+                        plotHeight = plotH,
+                    )
                     drawPath(
                         path = path,
                         color = s.color,
@@ -263,6 +260,25 @@ fun MultiTrendChart(
             }
         }
     }
+}
+
+private fun smoothPath(
+    points: List<Offset>,
+    plotHeight: Float,
+    curvature: Float = 0.5f,
+): Path {
+    val path = Path()
+    if (points.isEmpty()) return path
+    path.moveTo(points.first().x, points.first().y)
+    val height = plotHeight.coerceAtLeast(1f)
+    for (i in 0 until points.lastIndex) {
+        val p1 = points[i]
+        val p2 = points[i + 1]
+        val xDelta = (4f * abs(p2.y - p1.y) / height)
+            .coerceAtMost(1f) * curvature * (p2.x - p1.x)
+        path.cubicTo(p1.x + xDelta, p1.y, p2.x - xDelta, p2.y, p2.x, p2.y)
+    }
+    return path
 }
 
 @Composable

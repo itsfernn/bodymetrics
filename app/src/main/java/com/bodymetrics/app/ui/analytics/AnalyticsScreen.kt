@@ -35,14 +35,10 @@ import com.bodymetrics.app.ui.components.SimpleTrendChart
 import com.bodymetrics.app.ui.components.TrendBadge
 import com.bodymetrics.app.ui.components.TrendPoint
 import com.bodymetrics.app.ui.components.TrendSeries
-import com.bodymetrics.app.ui.theme.FatAccent
-import com.bodymetrics.app.ui.theme.LeanAccent
-import com.bodymetrics.app.ui.theme.WeightAccent
+import com.bodymetrics.app.ui.theme.adaptiveChartColors
 import com.bodymetrics.app.util.Units
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-private val MuscleAccent = Color(0xFF9C6ADE)
 
 @Composable
 fun AnalyticsScreen(
@@ -71,10 +67,16 @@ fun AnalyticsScreen(
         return TrendSeries(label, color, points, last?.let { Units.weightDisplay(it, unit) })
     }
 
+    val chartColors = adaptiveChartColors(MaterialTheme.colorScheme.primary, 4)
+    val weightColor = chartColors[0]
+    val leanColor = chartColors[1]
+    val muscleColor = chartColors[2]
+    val bodyFatColor = chartColors[3]
+
     val compositionSeries = listOf(
-        trendSeries("Weight", WeightAccent, weightValues),
-        trendSeries("Lean mass", LeanAccent, leanValues),
-        trendSeries("Muscle mass", MuscleAccent, muscleValues),
+        trendSeries("Weight", weightColor, weightValues),
+        trendSeries("Lean mass", leanColor, leanValues),
+        trendSeries("Muscle mass", muscleColor, muscleValues),
     )
     val bodyFatPoints = bodyFatValues.mapIndexedNotNull { i, v ->
         v?.let {
@@ -147,7 +149,7 @@ fun AnalyticsScreen(
                 title = if (showWeekly) "Weekly average body fat" else "Monthly average body fat",
                 subtitle = "Averages · percent",
             ) {
-                SimpleTrendChart(points = bodyFatPoints, color = FatAccent)
+                SimpleTrendChart(points = bodyFatPoints, color = bodyFatColor)
             }
         }
 
@@ -194,7 +196,7 @@ private fun WeekSummaryCard(state: AnalyticsUiState, unit: UnitSystem) {
                     text = Units.weightDisplayOrDash(state.currentWeekAverage, unit),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = WeightAccent,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -263,7 +265,7 @@ private fun MonthSummaryCard(state: AnalyticsUiState, unit: UnitSystem) {
                     text = Units.weightDisplayOrDash(state.monthToDateAverage, unit),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = WeightAccent,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {

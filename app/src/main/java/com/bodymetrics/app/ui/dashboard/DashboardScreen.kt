@@ -46,8 +46,6 @@ import com.bodymetrics.app.ui.components.MetricScaleRow
 import com.bodymetrics.app.ui.components.SectionCard
 import com.bodymetrics.app.ui.components.TrendBadge
 import com.bodymetrics.app.ui.components.WeightTrendChart
-import com.bodymetrics.app.ui.theme.LeanAccent
-import com.bodymetrics.app.ui.theme.WeightAccent
 import com.bodymetrics.app.util.Units
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -108,8 +106,6 @@ fun DashboardScreen(
                     WeightTrendChart(
                         points = state.chartPoints,
                         unit = unit,
-                        lineColor = WeightAccent,
-                        rollingColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         goalWeightKg = state.goals.targetWeightKg,
                         goalDate = state.goals.targetDate,
                     )
@@ -169,7 +165,7 @@ private fun WeeklySummaryCard(state: DashboardUiState, unit: UnitSystem) {
                     text = Units.weightDisplayOrDash(state.latestWeight, unit),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = WeightAccent,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -198,7 +194,7 @@ private fun WeeklySummaryCard(state: DashboardUiState, unit: UnitSystem) {
                 label = "Lean mass",
                 value = Units.weightDisplayOrDash(state.latestLeanMass, unit),
                 modifier = Modifier.weight(1f),
-                accent = LeanAccent,
+                accent = MaterialTheme.colorScheme.tertiary,
             )
             if (state.latestMuscleMass != null) {
                 MiniStat(
@@ -231,7 +227,7 @@ private fun WeightGoalProgress(
             Text(
                 text = "Target ${Units.weightDisplay(targetKg, unit)}",
                 style = MaterialTheme.typography.labelLarge,
-                color = WeightAccent,
+                color = MaterialTheme.colorScheme.primary,
             )
         }
         Box(
@@ -245,7 +241,7 @@ private fun WeightGoalProgress(
                 modifier = Modifier
                     .fillMaxWidth(fraction)
                     .fillMaxHeight()
-                    .background(WeightAccent),
+                    .background(MaterialTheme.colorScheme.primary),
             )
         }
         Row(
@@ -255,7 +251,7 @@ private fun WeightGoalProgress(
             Text(
                 text = if (reached) "Goal reached" else "${(fraction * 100).toInt()}% of the way",
                 style = MaterialTheme.typography.bodySmall,
-                color = if (reached) WeightAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (!reached) {
                 Text(

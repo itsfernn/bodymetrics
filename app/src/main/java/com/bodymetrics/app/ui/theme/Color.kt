@@ -1,6 +1,34 @@
 package com.bodymetrics.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+
+/**
+ * Builds a set of distinct chart colours from a single theme colour. The hue is
+ * rotated evenly while the theme's saturation and lightness are preserved, so
+ * the palette stays in tune with light, dark, and dynamic colour schemes.
+ */
+fun adaptiveChartColors(base: Color, count: Int): List<Color> {
+    if (count <= 0) return emptyList()
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(base.toArgb(), hsv)
+    val saturation = hsv[1].coerceAtLeast(0.45f)
+    val value = hsv[2]
+    val step = 360f / count
+    return List(count) { index ->
+        val hue = (hsv[0] + step * index) % 360f
+        Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value)))
+    }
+}
+
+/** Shifts the hue of this colour while keeping its tonal theme properties. */
+fun Color.withAdaptiveHue(hueDegrees: Float, minSaturation: Float = 0.45f): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(toArgb(), hsv)
+    hsv[0] = (hueDegrees % 360f + 360f) % 360f
+    hsv[1] = hsv[1].coerceAtLeast(minSaturation)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
 
 // Light palette
 val TealLight = Color(0xFF0B6E4F)

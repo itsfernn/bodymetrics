@@ -90,27 +90,23 @@ fun MetricScaleRow(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
-            BandScale(range = range)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = formatScale(range.scaleMin),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                BandScale(range = range, modifier = Modifier.weight(1f))
                 Text(
                     text = formatScale(range.scaleMax),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
-                text = range.band.description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         } else if (unavailableHint != null) {
             Text(
                 text = unavailableHint,
@@ -122,9 +118,9 @@ fun MetricScaleRow(
 }
 
 @Composable
-private fun BandScale(range: MetricRange) {
+private fun BandScale(range: MetricRange, modifier: Modifier = Modifier) {
     BoxWithConstraints(
-        modifier = Modifier.fillMaxWidth().height(16.dp),
+        modifier = modifier.fillMaxWidth().height(16.dp),
     ) {
         val total = (range.scaleMax - range.scaleMin).toFloat().coerceAtLeast(0.0001f)
         Row(
