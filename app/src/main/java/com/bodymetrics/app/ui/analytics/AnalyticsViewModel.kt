@@ -5,13 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.bodymetrics.app.data.MeasurementRepository
 import com.bodymetrics.app.data.SettingsRepository
 import com.bodymetrics.app.domain.calc.Analytics
-import com.bodymetrics.app.domain.calc.Analytics.WeekSummary
+import com.bodymetrics.app.domain.model.AnalyticsMetric
 import com.bodymetrics.app.domain.model.Measurement
 import com.bodymetrics.app.domain.model.UserProfile
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 data class WeekChange(
@@ -102,5 +103,17 @@ class AnalyticsViewModel(
             lastMonthAverage = lastMonthAvg,
             monthlyChange = currentMonthAvg?.let { c -> lastMonthAvg?.let { c - it } },
         )
+    }
+
+    fun saveAnalyticsLayout(order: List<AnalyticsMetric>, hidden: Set<AnalyticsMetric>) {
+        viewModelScope.launch {
+            val profile = settingsRepository.getProfile()
+            settingsRepository.saveProfile(
+                profile.copy(
+                    analyticsOrder = AnalyticsMetric.normalizeOrder(order),
+                    analyticsHidden = hidden,
+                ),
+            )
+        }
     }
 }

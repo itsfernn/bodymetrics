@@ -63,6 +63,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.vico.compose)
     implementation(libs.vico.compose.m3)
+    implementation(libs.reorderable)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)

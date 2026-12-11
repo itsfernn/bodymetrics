@@ -1,5 +1,6 @@
 package com.bodymetrics.app.data.backup
 
+import com.bodymetrics.app.domain.model.AnalyticsMetric
 import com.bodymetrics.app.domain.model.Goals
 import com.bodymetrics.app.domain.model.Measurement
 import com.bodymetrics.app.domain.model.MeasurementSource
@@ -48,6 +49,8 @@ object BackupCodec {
         val referenceSex: String? = null,
         val dynamicColor: Boolean = false,
         val useAdjustedFfmi: Boolean = false,
+        val analyticsOrder: List<String> = AnalyticsMetric.defaultOrder.map { it.name },
+        val analyticsHidden: List<String> = emptyList(),
     )
 
     @Serializable
@@ -86,6 +89,8 @@ object BackupCodec {
                 referenceSex = data.profile.referenceSex?.name,
                 dynamicColor = data.profile.dynamicColor,
                 useAdjustedFfmi = data.profile.useAdjustedFfmi,
+                analyticsOrder = data.profile.analyticsOrder.map { it.name },
+                analyticsHidden = data.profile.analyticsHidden.map { it.name },
             ),
             goals = GoalsDto(
                 targetWeightKg = data.goals.targetWeightKg,
@@ -120,6 +125,8 @@ object BackupCodec {
             },
             dynamicColor = file.profile.dynamicColor,
             useAdjustedFfmi = file.profile.useAdjustedFfmi,
+            analyticsOrder = AnalyticsMetric.parseOrder(file.profile.analyticsOrder.joinToString(",")),
+            analyticsHidden = AnalyticsMetric.parseHidden(file.profile.analyticsHidden.joinToString(",")),
         )
         val goals = Goals(
             targetWeightKg = file.goals.targetWeightKg,

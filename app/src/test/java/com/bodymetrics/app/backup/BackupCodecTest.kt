@@ -1,6 +1,7 @@
 package com.bodymetrics.app.backup
 
 import com.bodymetrics.app.data.backup.BackupCodec
+import com.bodymetrics.app.domain.model.AnalyticsMetric
 import com.bodymetrics.app.domain.model.Goals
 import com.bodymetrics.app.domain.model.Measurement
 import com.bodymetrics.app.domain.model.MeasurementSource
@@ -25,6 +26,15 @@ class BackupCodecTest {
                 unitSystem = UnitSystem.IMPERIAL,
                 weekStart = WeekStart.SUNDAY,
                 themeMode = ThemeMode.DARK,
+                analyticsOrder = listOf(
+                    AnalyticsMetric.BMI,
+                    AnalyticsMetric.WEIGHT,
+                    AnalyticsMetric.LEAN_MASS,
+                ),
+                analyticsHidden = setOf(
+                    AnalyticsMetric.BODY_FAT,
+                    AnalyticsMetric.MUSCLE_MASS,
+                ),
             ),
             goals = Goals(
                 targetWeightKg = 75.0,
@@ -52,6 +62,15 @@ class BackupCodecTest {
         assertEquals(UnitSystem.IMPERIAL, decoded.profile.unitSystem)
         assertEquals(WeekStart.SUNDAY, decoded.profile.weekStart)
         assertEquals(ThemeMode.DARK, decoded.profile.themeMode)
+        assertEquals(
+            listOf(AnalyticsMetric.BMI, AnalyticsMetric.WEIGHT, AnalyticsMetric.LEAN_MASS),
+            decoded.profile.analyticsOrder.take(3),
+        )
+        assertEquals(AnalyticsMetric.entries.size, decoded.profile.analyticsOrder.size)
+        assertEquals(
+            setOf(AnalyticsMetric.BODY_FAT, AnalyticsMetric.MUSCLE_MASS),
+            decoded.profile.analyticsHidden,
+        )
 
         assertEquals(75.0, decoded.goals.targetWeightKg!!, 0.001)
         assertEquals(15.0, decoded.goals.targetBodyFatPercent!!, 0.001)

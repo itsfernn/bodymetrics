@@ -4,6 +4,7 @@ import com.bodymetrics.app.data.local.GoalDao
 import com.bodymetrics.app.data.local.GoalEntity
 import com.bodymetrics.app.data.local.ProfileDao
 import com.bodymetrics.app.data.local.ProfileEntity
+import com.bodymetrics.app.domain.model.AnalyticsMetric
 import com.bodymetrics.app.domain.model.Goals
 import com.bodymetrics.app.domain.model.ReferenceSex
 import com.bodymetrics.app.domain.model.ThemeMode
@@ -47,6 +48,8 @@ class SettingsRepository(
         referenceSex = referenceSex?.let { runCatching { ReferenceSex.valueOf(it) }.getOrNull() },
         dynamicColor = dynamicColor,
         useAdjustedFfmi = useAdjustedFfmi,
+        analyticsOrder = AnalyticsMetric.parseOrder(analyticsOrder),
+        analyticsHidden = AnalyticsMetric.parseHidden(analyticsHidden),
     )
 
     private fun UserProfile.toEntity() = ProfileEntity(
@@ -59,6 +62,8 @@ class SettingsRepository(
         referenceSex = referenceSex?.name,
         dynamicColor = dynamicColor,
         useAdjustedFfmi = useAdjustedFfmi,
+        analyticsOrder = AnalyticsMetric.toCsv(analyticsOrder),
+        analyticsHidden = AnalyticsMetric.toCsv(analyticsHidden),
     )
 
     private fun GoalEntity.toDomain() = Goals(

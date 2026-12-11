@@ -6,7 +6,7 @@ import androidx.room.migration.Migration
 
 @Database(
     entities = [MeasurementEntity::class, ProfileEntity::class, GoalEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -40,6 +40,17 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE profile ADD COLUMN useAdjustedFfmi INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Adds the customizable analytics layout without losing existing data. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE profile ADD COLUMN analyticsOrder TEXT NOT NULL " +
+                        "DEFAULT 'WEIGHT,LEAN_MASS,MUSCLE_MASS,BODY_FAT,BMI,FFMI'",
+                )
+                db.execSQL("ALTER TABLE profile ADD COLUMN analyticsHidden TEXT NOT NULL DEFAULT ''")
             }
         }
     }

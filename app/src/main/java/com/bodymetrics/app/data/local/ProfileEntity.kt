@@ -14,6 +14,8 @@ data class ProfileEntity(
     val referenceSex: String? = null,
     val dynamicColor: Boolean = false,
     val useAdjustedFfmi: Boolean = false,
+    val analyticsOrder: String = "WEIGHT,LEAN_MASS,MUSCLE_MASS,BODY_FAT,BMI,FFMI",
+    val analyticsHidden: String = "",
 )
 
 @Entity(tableName = "goals")
