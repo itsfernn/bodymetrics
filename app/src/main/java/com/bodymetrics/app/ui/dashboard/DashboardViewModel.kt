@@ -6,8 +6,6 @@ import com.bodymetrics.app.data.MeasurementRepository
 import com.bodymetrics.app.data.SettingsRepository
 import com.bodymetrics.app.data.backup.DemoDataGenerator
 import com.bodymetrics.app.domain.calc.Analytics
-import com.bodymetrics.app.domain.calc.BodyComposition
-import com.bodymetrics.app.domain.model.BodyMetrics
 import com.bodymetrics.app.domain.model.Goals
 import com.bodymetrics.app.domain.model.Measurement
 import com.bodymetrics.app.domain.model.MeasurementSource
@@ -22,34 +20,16 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 enum class ChartRange(val days: Int?) {
-    DAYS_7(7), DAYS_30(30), DAYS_90(90), YEAR_1(365), ALL(null);
-
-    companion object {
-        fun fromDays(days: Int?): ChartRange = when (days) {
-            7 -> DAYS_7
-            30 -> DAYS_30
-            90 -> DAYS_90
-            365 -> YEAR_1
-            null -> ALL
-            else -> DAYS_30
-        }
-    }
+    DAYS_7(7), DAYS_30(30), DAYS_90(90), YEAR_1(365), ALL(null),
 }
 
 data class DashboardUiState(
     val profile: UserProfile = UserProfile(),
     val goals: Goals = Goals(),
     val latest: Measurement? = null,
-    val latestMetrics: BodyMetrics? = null,
-    val latestWeight: Double? = null,
     val latestBodyFat: Double? = null,
-    val latestLeanMass: Double? = null,
     val latestFfmi: Double? = null,
     val latestBmi: Double? = null,
-    val latestMuscleMass: Double? = null,
-    val weeklyAverage: Double? = null,
-    val weeklyBodyFatAverage: Double? = null,
-    val change7Days: Double? = null,
     val chartRange: ChartRange = ChartRange.DAYS_30,
     val chartPoints: List<ChartPoint> = emptyList(),
     val totalCount: Int = 0,
@@ -61,7 +41,6 @@ data class DashboardUiState(
 ) {
     val hasHeight: Boolean get() = profile.hasHeight
     val isEmpty: Boolean get() = totalCount == 0
-    val hasWeightGoal: Boolean get() = weightGoalTargetKg != null
 }
 
 data class ChartPoint(
@@ -117,8 +96,6 @@ class DashboardViewModel(
             zone = zone,
         )
 
-        val change7 = Analytics.changeOverLast7Days(sorted)
-
         val chartFrom = range.days?.let { today.minusDays(it.toLong()) }
         val chartPoints = buildChartPoints(sorted, chartFrom, today, zone)
 
@@ -150,16 +127,9 @@ class DashboardViewModel(
             profile = profile,
             goals = goals,
             latest = latest,
-            latestMetrics = null,
-            latestWeight = snapshot.weightKg,
             latestBodyFat = snapshot.bodyFatPercent,
-            latestLeanMass = snapshot.leanMassKg,
             latestFfmi = snapshot.ffmi,
             latestBmi = snapshot.bmi,
-            latestMuscleMass = snapshot.muscleMassKg,
-            weeklyAverage = snapshot.weightKg,
-            weeklyBodyFatAverage = snapshot.bodyFatPercent,
-            change7Days = change7,
             chartRange = range,
             chartPoints = chartPoints,
             totalCount = all.size,

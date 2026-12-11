@@ -44,7 +44,6 @@ import com.bodymetrics.app.domain.calc.ReferenceRanges
 import com.bodymetrics.app.ui.AppViewModelProvider
 import com.bodymetrics.app.ui.components.MetricScaleRow
 import com.bodymetrics.app.ui.components.SectionCard
-import com.bodymetrics.app.ui.components.TrendBadge
 import com.bodymetrics.app.ui.components.WeightTrendChart
 import com.bodymetrics.app.util.Units
 import java.time.LocalDate
@@ -149,65 +148,6 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun WeeklySummaryCard(state: DashboardUiState, unit: UnitSystem) {
-    SectionCard(
-        title = "This week",
-        subtitle = "Averages from this week",
-    ) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "WEEKLY AVERAGE WEIGHT",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = Units.weightDisplayOrDash(state.latestWeight, unit),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "7-DAY CHANGE",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (state.change7Days != null) {
-                    TrendBadge(delta = state.change7Days) { Units.weightDisplay(it, unit) }
-                } else {
-                    Text(text = "—", style = MaterialTheme.typography.titleMedium)
-                }
-                Text(
-                    text = "vs. 7 days ago",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MiniStat(
-                label = "Lean mass",
-                value = Units.weightDisplayOrDash(state.latestLeanMass, unit),
-                modifier = Modifier.weight(1f),
-                accent = MaterialTheme.colorScheme.tertiary,
-            )
-            if (state.latestMuscleMass != null) {
-                MiniStat(
-                    label = "Muscle mass",
-                    value = Units.weightDisplay(state.latestMuscleMass, unit),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun WeightGoalProgress(
     currentKg: Double,
     targetKg: Double,
@@ -261,28 +201,6 @@ private fun WeightGoalProgress(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun MiniStat(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    accent: androidx.compose.ui.graphics.Color? = null,
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = accent ?: MaterialTheme.colorScheme.onSurface,
-        )
     }
 }
 

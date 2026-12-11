@@ -30,6 +30,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 
+data class BarDatum(
+    val label: String,
+    val value: Double,
+    val display: String,
+)
+
 /**
  * Minimal line/trend chart for a short series (weekly/monthly averages).
  * A line does not imply a zero baseline, so real differences are not

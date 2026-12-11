@@ -8,7 +8,6 @@ import com.bodymetrics.app.ui.analytics.AnalyticsViewModel
 import com.bodymetrics.app.ui.ble.BleViewModel
 import com.bodymetrics.app.ui.dashboard.DashboardViewModel
 import com.bodymetrics.app.ui.entry.EntryViewModel
-import com.bodymetrics.app.ui.goals.GoalsViewModel
 import com.bodymetrics.app.ui.history.HistoryViewModel
 import com.bodymetrics.app.ui.settings.SettingsViewModel
 import androidx.lifecycle.createSavedStateHandle
@@ -40,10 +39,6 @@ object AppViewModelProvider {
         initializer {
             val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as BodyMetricsApp
             AnalyticsViewModel(app.container.measurementRepository, app.container.settingsRepository)
-        }
-        initializer {
-            val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as BodyMetricsApp
-            GoalsViewModel(app.container.measurementRepository, app.container.settingsRepository)
         }
         initializer {
             val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as BodyMetricsApp
