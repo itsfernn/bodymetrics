@@ -32,15 +32,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bodymetrics.app.domain.calc.MetricRange
 import com.bodymetrics.app.domain.calc.RangeTone
+import com.bodymetrics.app.ui.theme.withAdaptiveHue
 
-/** Maps a range tone to an adaptive Material 3 role. */
+/** Maps a range tone to a semantic hue derived from the active theme. */
 @Composable
-fun toneColor(tone: RangeTone): Color = when (tone) {
-    RangeTone.COOL -> MaterialTheme.colorScheme.secondary
-    RangeTone.GOOD -> MaterialTheme.colorScheme.primary
-    RangeTone.NEUTRAL -> MaterialTheme.colorScheme.tertiary
-    RangeTone.WARM -> MaterialTheme.colorScheme.tertiary
-    RangeTone.HOT -> MaterialTheme.colorScheme.error
+fun toneColor(tone: RangeTone): Color {
+    val base = MaterialTheme.colorScheme.primary
+    return when (tone) {
+        RangeTone.COOL -> base.withAdaptiveHue(210f)
+        RangeTone.GOOD -> base.withAdaptiveHue(145f)
+        RangeTone.NEUTRAL -> base.withAdaptiveHue(280f)
+        RangeTone.WARM -> base.withAdaptiveHue(30f)
+        RangeTone.HOT -> MaterialTheme.colorScheme.error
+    }
 }
 
 /**
