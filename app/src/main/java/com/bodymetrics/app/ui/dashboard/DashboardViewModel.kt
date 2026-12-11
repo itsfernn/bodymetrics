@@ -6,6 +6,7 @@ import com.bodymetrics.app.data.MeasurementRepository
 import com.bodymetrics.app.data.SettingsRepository
 import com.bodymetrics.app.data.backup.DemoDataGenerator
 import com.bodymetrics.app.domain.calc.Analytics
+import com.bodymetrics.app.domain.calc.GoalProgressCalculator
 import com.bodymetrics.app.domain.model.Goals
 import com.bodymetrics.app.domain.model.Measurement
 import com.bodymetrics.app.domain.model.MeasurementSource
@@ -102,26 +103,7 @@ class DashboardViewModel(
         val firstWeight = sorted.firstOrNull()?.weightKg
         val goalTarget = goals.targetWeightKg
         val goalCurrent = snapshot.weightKg
-        val goalReached = if (goalTarget != null && goalCurrent != null) {
-            val direction = goalTarget - (firstWeight ?: goalCurrent)
-            when {
-                direction > 0 -> goalCurrent >= goalTarget - 0.05
-                direction < 0 -> goalCurrent <= goalTarget + 0.05
-                else -> kotlin.math.abs(goalCurrent - goalTarget) <= 0.05
-            }
-        } else {
-            false
-        }
-        val goalProgress = if (firstWeight != null && goalTarget != null &&
-            goalCurrent != null && goalTarget != firstWeight
-        ) {
-            ((goalCurrent - firstWeight) / (goalTarget - firstWeight))
-                .toFloat().coerceIn(0f, 1f)
-        } else if (goalReached) {
-            1f
-        } else {
-            null
-        }
+        val goalProgress = GoalProgressCalculator.calculate(goalCurrent, goalTarget, firstWeight)
 
         return DashboardUiState(
             profile = profile,
@@ -136,8 +118,8 @@ class DashboardViewModel(
             hasDemoData = all.any { it.source == MeasurementSource.DEMO },
             weightGoalTargetKg = goalTarget,
             weightGoalCurrentKg = goalCurrent,
-            weightGoalProgress = goalProgress,
-            weightGoalReached = goalReached,
+            weightGoalProgress = goalProgress?.fraction,
+            weightGoalReached = goalProgress?.reached == true,
         )
     }
 
