@@ -94,6 +94,91 @@ private data class ScrubReadout(
     val average: Double?,
 )
 
+private data class WeightChartData(
+    val dateForIndex: List<LocalDate>,
+    val rawX: List<Double>,
+    val rawY: List<Double>,
+    val rollingX: List<Double>,
+    val rollingY: List<Double>,
+    val paceX: List<Double>,
+    val paceY: List<Double>,
+    val showPace: Boolean,
+    val yStep: Double,
+    val rangeMin: Double,
+    val rangeMax: Double,
+) {
+    val hasData: Boolean get() = rawX.isNotEmpty() || rollingX.isNotEmpty()
+}
+
+private fun buildWeightChartData(
+    points: List<ChartPoint>,
+    unit: UnitSystem,
+    goalWeightKg: Double?,
+    goalDate: LocalDate?,
+): WeightChartData {
+    val indexByDate = HashMap<LocalDate, Int>(points.size)
+    points.forEachIndexed { index, point -> indexByDate[point.date] = index }
+
+    val rawPairs = points.mapNotNull { p -> p.rawWeight?.let { p.date to it } }
+    val rollingPairs = points.mapNotNull { p -> p.rollingAvg?.let { p.date to it } }
+    val rawX = rawPairs.map { indexByDate.getValue(it.first).toDouble() }
+    val rawY = rawPairs.map { (_, weight) -> Units.weight(weight, unit) }
+    val rollingX = rollingPairs.map { indexByDate.getValue(it.first).toDouble() }
+    val rollingY = rollingPairs.map { (_, weight) -> Units.weight(weight, unit) }
+
+    // Required-pace line across the visible interval: starts at the first
+    // measurement's weight and rises/falls at the average daily pace needed to
+    // reach the goal by the goal date. The goal value is deliberately NOT added
+    // to the Y range, so the data stays readable.
+    val goalDisplay = goalWeightKg?.let { Units.weight(it, unit) }
+    val anchorIndex = points.indexOfFirst { it.rawWeight != null }
+    val paceX = mutableListOf<Double>()
+    val paceY = mutableListOf<Double>()
+    if (goalDisplay != null && goalDate != null && anchorIndex >= 0 &&
+        points.lastIndex > anchorIndex && goalDate.isAfter(points[anchorIndex].date)
+    ) {
+        val anchorWeight = Units.weight(points[anchorIndex].rawWeight!!, unit)
+        GoalPace.line(
+            dates = points.map { it.date },
+            startIndex = anchorIndex,
+            endIndex = points.lastIndex,
+            startWeight = anchorWeight,
+            goalDate = goalDate,
+            goalWeight = goalDisplay,
+        ).forEach {
+            paceX += it.xIndex.toDouble()
+            paceY += it.value
+        }
+    }
+    val showPace = paceX.size >= 2
+
+    val allValues = buildList {
+        addAll(rawY)
+        addAll(rollingY)
+        if (showPace) addAll(paceY)
+    }
+    val rangeDataMin = allValues.minOrNull() ?: 0.0
+    val rangeDataMax = allValues.maxOrNull() ?: 1.0
+    val span = (rangeDataMax - rangeDataMin).coerceAtLeast(1.0)
+    val yStep = niceStep(span / 4.0)
+    val rangeMin = (floor(rangeDataMin / yStep) * yStep - yStep).coerceAtLeast(0.0)
+    val rangeMax = ceil(rangeDataMax / yStep) * yStep + yStep
+
+    return WeightChartData(
+        dateForIndex = points.map { it.date },
+        rawX = rawX,
+        rawY = rawY,
+        rollingX = rollingX,
+        rollingY = rollingY,
+        paceX = paceX,
+        paceY = paceY,
+        showPace = showPace,
+        yStep = yStep,
+        rangeMin = rangeMin,
+        rangeMax = rangeMax,
+    )
+}
+
 private fun List<CartesianMarker.Target>.toScrubReadout(
     dates: List<LocalDate>,
     averageArgb: Int,
@@ -128,55 +213,17 @@ fun WeightTrendChart(
     val averageColor = MaterialTheme.colorScheme.primary
     val goalColor = MaterialTheme.colorScheme.secondary
 
-    val rawPairs = points.mapNotNull { p ->
-        p.rawWeight?.let { p.date to it }
-    }
-    val rollingPairs = points.mapNotNull { p ->
-        p.rollingAvg?.let { p.date to it }
+    val data = remember(points, unit, goalWeightKg, goalDate) {
+        buildWeightChartData(points, unit, goalWeightKg, goalDate)
     }
 
-    val dateForIndex = points.map { it.date }
-    val rawX = rawPairs.map { (date, _) -> dateForIndex.indexOf(date).toDouble() }
-    val rawY = rawPairs.map { (_, w) -> Units.weight(w, unit) }
-    val rollingX = rollingPairs.map { (date, _) -> dateForIndex.indexOf(date).toDouble() }
-    val rollingY = rollingPairs.map { (_, w) -> Units.weight(w, unit) }
-    val goalDisplay = goalWeightKg?.let { Units.weight(it, unit) }
-
-    // Required-pace line across the visible interval: starts at the first
-    // measurement's weight and rises/falls at the average daily pace needed to
-    // reach the goal by the goal date. The goal value is deliberately NOT added
-    // to the Y range, so the data stays readable.
-    val anchorIndex = dateForIndex.indices.firstOrNull { points[it].rawWeight != null }
-    val endIndex = dateForIndex.lastIndex
-    val paceX = mutableListOf<Double>()
-    val paceY = mutableListOf<Double>()
-    if (goalDisplay != null && goalDate != null && anchorIndex != null && endIndex > anchorIndex) {
-        val anchorDate = dateForIndex[anchorIndex]
-        if (goalDate.isAfter(anchorDate)) {
-            val anchorWeight = Units.weight(points[anchorIndex].rawWeight!!, unit)
-            val pace = GoalPace.line(
-                dates = dateForIndex,
-                startIndex = anchorIndex,
-                endIndex = endIndex,
-                startWeight = anchorWeight,
-                goalDate = goalDate,
-                goalWeight = goalDisplay,
-            )
-            pace.forEach {
-                paceX.add(it.xIndex.toDouble())
-                paceY.add(it.value)
-            }
-        }
-    }
-    val showPace = paceX.size >= 2
-
-    LaunchedEffect(points, unit, goalDisplay, goalDate, showPace) {
+    LaunchedEffect(data) {
         modelProducer.runTransaction {
-            if (rawX.isNotEmpty()) {
+            if (data.rawX.isNotEmpty()) {
                 lineSeries {
-                    series(x = rawX, y = rawY)
-                    if (rollingX.isNotEmpty()) series(x = rollingX, y = rollingY)
-                    if (showPace) series(x = paceX, y = paceY)
+                    series(x = data.rawX, y = data.rawY)
+                    if (data.rollingX.isNotEmpty()) series(x = data.rollingX, y = data.rollingY)
+                    if (data.showPace) series(x = data.paceX, y = data.paceY)
                 }
             }
         }
@@ -186,19 +233,8 @@ fun WeightTrendChart(
     val unitLabel = Units.weightUnitLabel(unit)
     val dateFormatter = remember { DateTimeFormatter.ofPattern("d MMM yyyy") }
 
-    val allValues = buildList {
-        addAll(rawY)
-        addAll(rollingY)
-        if (showPace) addAll(paceY)
-    }
-    val rangeDataMin = allValues.minOrNull() ?: 0.0
-    val rangeDataMax = allValues.maxOrNull() ?: 1.0
-    val span = (rangeDataMax - rangeDataMin).coerceAtLeast(1.0)
-    val yStep = niceStep(span / 4.0)
-    val rangeMin = (floor(rangeDataMin / yStep) * yStep - yStep).coerceAtLeast(0.0)
-    val rangeMax = ceil(rangeDataMax / yStep) * yStep + yStep
-    val rangeProvider = remember(rangeMin, rangeMax) {
-        CartesianLayerRangeProvider.fixed(minY = rangeMin, maxY = rangeMax)
+    val rangeProvider = remember(data.rangeMin, data.rangeMax) {
+        CartesianLayerRangeProvider.fixed(minY = data.rangeMin, maxY = data.rangeMax)
     }
 
     val startAxisFormatter = remember(unit) {
@@ -208,20 +244,20 @@ fun WeightTrendChart(
     }
     val averageArgb = averageColor.toArgb()
     val scrubReadout = remember { mutableStateOf<ScrubReadout?>(null) }
-    val scrubListener = remember(dateForIndex, averageArgb) {
+    val scrubListener = remember(data.dateForIndex, averageArgb) {
         object : CartesianMarkerVisibilityListener {
             override fun onShown(
                 marker: CartesianMarker,
                 targets: List<CartesianMarker.Target>,
             ) {
-                scrubReadout.value = targets.toScrubReadout(dateForIndex, averageArgb)
+                scrubReadout.value = targets.toScrubReadout(data.dateForIndex, averageArgb)
             }
 
             override fun onUpdated(
                 marker: CartesianMarker,
                 targets: List<CartesianMarker.Target>,
             ) {
-                scrubReadout.value = targets.toScrubReadout(dateForIndex, averageArgb)
+                scrubReadout.value = targets.toScrubReadout(data.dateForIndex, averageArgb)
             }
 
             override fun onHidden(marker: CartesianMarker) {
@@ -267,7 +303,7 @@ fun WeightTrendChart(
     val lineSpecs = buildList {
         add(rawLineSpec)
         add(rollingLineSpec)
-        if (showPace) add(goalLineSpec)
+        if (data.showPace) add(goalLineSpec)
     }
 
     Column(modifier = modifier) {
@@ -288,12 +324,12 @@ fun WeightTrendChart(
             ) {
                 LegendItem(color = measurementColor.copy(alpha = 0.55f), label = "Measurements")
                 LegendItem(color = averageColor, label = "7-day average")
-                if (showPace) {
+                if (data.showPace) {
                     LegendItem(color = goalColor.copy(alpha = 0.6f), label = "Goal pace")
                 }
             }
         }
-        if (rawX.isNotEmpty() || rollingX.isNotEmpty()) {
+        if (data.hasData) {
             CartesianChartHost(
                 chart = rememberCartesianChart(
                     rememberLineCartesianLayer(
@@ -313,7 +349,7 @@ fun WeightTrendChart(
                         ),
                         valueFormatter = startAxisFormatter,
                         itemPlacer = VerticalAxis.ItemPlacer.step(
-                            step = { yStep },
+                            step = { data.yStep },
                             shiftTopLines = false,
                         ),
                     ),
