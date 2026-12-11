@@ -8,7 +8,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
-import java.time.temporal.WeekFields
 
 /**
  * Analytics over measurement time series.
@@ -222,7 +221,4 @@ object Analytics {
 
     fun startOfWeek(date: LocalDate, firstDay: DayOfWeek): LocalDate =
         date.with(TemporalAdjusters.previousOrSame(firstDay))
-
-    fun weekIndex(date: LocalDate, weekStart: WeekStart): Int =
-        date.get(WeekFields.of(weekStart.toDayOfWeek(), 1).weekOfYear())
 }

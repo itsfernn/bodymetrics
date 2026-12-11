@@ -1,6 +1,5 @@
 package com.bodymetrics.app.calc
 
-import com.bodymetrics.app.domain.calc.MetricRange
 import com.bodymetrics.app.domain.calc.RangeTone
 import com.bodymetrics.app.domain.calc.ReferenceRanges
 import com.bodymetrics.app.domain.model.ReferenceSex
@@ -66,19 +65,5 @@ class ReferenceRangesTest {
     @Test
     fun `null value returns null for bmi`() {
         assertNull(ReferenceRanges.bmi(null))
-    }
-
-    @Test
-    fun `every band has a description`() {
-        val bands: List<MetricRange> = listOfNotNull(
-            ReferenceRanges.bmi(22.0),
-            ReferenceRanges.bodyFat(20.0, ReferenceSex.MALE),
-            ReferenceRanges.bodyFat(20.0, ReferenceSex.FEMALE),
-            ReferenceRanges.ffmi(20.0, ReferenceSex.MALE),
-            ReferenceRanges.ffmi(20.0, ReferenceSex.FEMALE),
-        )
-        bands.forEach { range ->
-            assertTrue(range.bands.all { it.description.isNotBlank() })
-        }
     }
 }

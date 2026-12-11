@@ -31,7 +31,6 @@ data class SettingsUiState(
     val goals: Goals = Goals(),
     val measurementCount: Int = 0,
     val message: String? = null,
-    val working: Boolean = false,
 )
 
 class SettingsViewModel(
@@ -40,7 +39,6 @@ class SettingsViewModel(
 ) : ViewModel() {
 
     private val message = MutableStateFlow<String?>(null)
-    private val working = MutableStateFlow(false)
 
     val uiState: StateFlow<SettingsUiState> =
         combine(
@@ -48,14 +46,12 @@ class SettingsViewModel(
             settingsRepository.observeGoals(),
             measurementRepository.observeCount(),
             message,
-            working,
-        ) { profile, goals, count, msg, busy ->
+        ) { profile, goals, count, msg ->
             SettingsUiState(
                 profile = profile,
                 goals = goals,
                 measurementCount = count,
                 message = msg,
-                working = busy,
             )
         }.stateIn(
             scope = viewModelScope,
@@ -65,13 +61,6 @@ class SettingsViewModel(
 
     fun clearMessage() {
         message.value = null
-    }
-
-    fun saveProfile(profile: UserProfile) {
-        viewModelScope.launch {
-            settingsRepository.saveProfile(profile)
-            message.value = "Settings saved"
-        }
     }
 
     fun setHeight(heightCm: Double?) {
@@ -139,7 +128,6 @@ class SettingsViewModel(
 
     fun exportCsvToUri(context: Context, uri: Uri) {
         viewModelScope.launch {
-            working.value = true
             val result = runCatching {
                 val measurements = measurementRepository.getAll()
                 writeTextToUri(context, uri, CsvCodec.encode(measurements))
@@ -149,13 +137,11 @@ class SettingsViewModel(
             }.onFailure { e ->
                 message.value = "Export failed: ${e.message}"
             }
-            working.value = false
         }
     }
 
     fun importCsv(context: Context, uri: Uri) {
         viewModelScope.launch {
-            working.value = true
             val result = runCatching {
                 val text = readTextFromUri(context, uri)
                 CsvCodec.parse(text)
@@ -174,13 +160,11 @@ class SettingsViewModel(
             }.onFailure { e ->
                 message.value = "Import failed: ${e.message}"
             }
-            working.value = false
         }
     }
 
     fun exportBackupToUri(context: Context, uri: Uri) {
         viewModelScope.launch {
-            working.value = true
             val result = runCatching {
                 val data = BackupCodec.BackupData(
                     profile = settingsRepository.getProfile(),
@@ -194,13 +178,11 @@ class SettingsViewModel(
             }.onFailure { e ->
                 message.value = "Backup failed: ${e.message}"
             }
-            working.value = false
         }
     }
 
     fun restoreBackup(context: Context, uri: Uri) {
         viewModelScope.launch {
-            working.value = true
             val result = runCatching {
                 val text = readTextFromUri(context, uri)
                 BackupCodec.decode(text).getOrThrow()
@@ -219,13 +201,11 @@ class SettingsViewModel(
             }.onFailure { e ->
                 message.value = "Restore failed: ${e.message}"
             }
-            working.value = false
         }
     }
 
     fun loadDemoData() {
         viewModelScope.launch {
-            working.value = true
             val existing = measurementRepository.getAll()
             if (existing.any { it.source == MeasurementSource.DEMO }) {
                 message.value = "Demo data already present"
@@ -234,18 +214,15 @@ class SettingsViewModel(
                 measurementRepository.upsertAll(demo)
                 message.value = "Added ${demo.size} demo measurements"
             }
-            working.value = false
         }
     }
 
     fun clearAllData() {
         viewModelScope.launch {
-            working.value = true
             measurementRepository.deleteAll()
             settingsRepository.saveProfile(UserProfile())
             settingsRepository.saveGoals(Goals())
             message.value = "All data cleared"
-            working.value = false
         }
     }
 

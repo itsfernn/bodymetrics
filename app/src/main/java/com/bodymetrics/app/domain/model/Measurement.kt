@@ -1,7 +1,6 @@
 package com.bodymetrics.app.domain.model
 
 import java.time.Instant
-import java.time.ZoneId
 
 /**
  * A single body measurement. Weight is always stored in kilograms
@@ -39,6 +38,3 @@ data class MeasurementDraft(
         source = source,
     )
 }
-
-fun Instant.toLocalDate(zone: ZoneId = ZoneId.systemDefault()) =
-    atZone(zone).toLocalDate()

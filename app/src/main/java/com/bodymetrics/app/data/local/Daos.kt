@@ -20,9 +20,6 @@ interface MeasurementDao {
     @Query("SELECT * FROM measurements WHERE id = :id")
     suspend fun getById(id: Long): MeasurementEntity?
 
-    @Query("SELECT * FROM measurements WHERE timestampEpochMillis BETWEEN :from AND :to ORDER BY timestampEpochMillis ASC")
-    suspend fun getBetween(from: Long, to: Long): List<MeasurementEntity>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: MeasurementEntity): Long
 

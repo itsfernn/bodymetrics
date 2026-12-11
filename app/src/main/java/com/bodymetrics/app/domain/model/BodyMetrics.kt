@@ -11,5 +11,4 @@ data class BodyMetrics(
     val leanBodyMassKg: Double? = null,
     val ffmi: Double? = null,
     val adjustedFfmi: Double? = null,
-    val ffmiNormalizedToHeightM: Double = 1.8,
 )

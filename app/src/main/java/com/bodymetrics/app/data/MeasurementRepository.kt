@@ -25,9 +25,6 @@ class MeasurementRepository(private val dao: MeasurementDao) {
 
     suspend fun getById(id: Long): Measurement? = dao.getById(id)?.toDomain()
 
-    suspend fun getBetween(from: Instant, to: Instant): List<Measurement> =
-        dao.getBetween(from.toEpochMilli(), to.toEpochMilli()).map { it.toDomain() }
-
     suspend fun add(draft: MeasurementDraft): Long =
         dao.insert(draft.toEntity(id = 0L))
 
