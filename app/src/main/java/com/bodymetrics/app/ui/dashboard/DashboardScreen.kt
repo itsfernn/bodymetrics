@@ -23,7 +23,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -43,6 +42,7 @@ import com.bodymetrics.app.domain.calc.ReferenceRanges
 import com.bodymetrics.app.ui.AppViewModelProvider
 import com.bodymetrics.app.ui.components.MetricScaleRow
 import com.bodymetrics.app.ui.components.SectionCard
+import com.bodymetrics.app.ui.components.StatTrack
 import com.bodymetrics.app.ui.components.TopFadeScrim
 import com.bodymetrics.app.ui.components.WeightTrendChart
 import com.bodymetrics.app.util.Units
@@ -177,9 +177,10 @@ private fun WeightGoalProgress(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        LinearProgressIndicator(
-            progress = { fraction },
-            modifier = Modifier.fillMaxWidth().height(8.dp),
+        StatTrack(
+            tone = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.fillMaxWidth(),
+            fraction = fraction,
         )
         Row(
             modifier = Modifier.fillMaxWidth(),

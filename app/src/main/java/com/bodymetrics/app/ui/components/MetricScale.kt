@@ -1,19 +1,13 @@
 package com.bodymetrics.app.ui.components
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.AlertDialog
@@ -30,25 +24,79 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bodymetrics.app.domain.calc.MetricRange
 import com.bodymetrics.app.domain.calc.RangeTone
-import com.bodymetrics.app.ui.theme.RangeCool
-import com.bodymetrics.app.ui.theme.RangeGood
-import com.bodymetrics.app.ui.theme.RangeHot
-import com.bodymetrics.app.ui.theme.RangeNeutral
-import com.bodymetrics.app.ui.theme.RangeWarm
 
-/** Maps a range tone to a display colour. */
+/** Maps a range tone to an adaptive Material 3 role. */
+@Composable
 fun toneColor(tone: RangeTone): Color = when (tone) {
-    RangeTone.COOL -> RangeCool
-    RangeTone.GOOD -> RangeGood
-    RangeTone.WARM -> RangeWarm
-    RangeTone.HOT -> RangeHot
-    RangeTone.NEUTRAL -> RangeNeutral
+    RangeTone.COOL -> MaterialTheme.colorScheme.secondary
+    RangeTone.GOOD -> MaterialTheme.colorScheme.primary
+    RangeTone.NEUTRAL -> MaterialTheme.colorScheme.tertiary
+    RangeTone.WARM -> MaterialTheme.colorScheme.tertiary
+    RangeTone.HOT -> MaterialTheme.colorScheme.error
+}
+
+/**
+ * Shared horizontal pill track used by the weight goal and the reference-range
+ * metrics. It renders a subtle background track, an optional progress fill or
+ * band highlight, and an optional vertical marker.
+ */
+@Composable
+fun StatTrack(
+    tone: Color,
+    modifier: Modifier = Modifier,
+    fraction: Float? = null,
+    highlight: ClosedFloatingPointRange<Float>? = null,
+    marker: Float? = null,
+) {
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val markerColor = MaterialTheme.colorScheme.onSurface
+    Canvas(modifier = modifier.fillMaxWidth().height(16.dp)) {
+        val trackHeight = 8.dp.toPx()
+        val top = (size.height - trackHeight) / 2f
+        val radius = CornerRadius(trackHeight / 2f)
+        drawRoundRect(
+            color = trackColor,
+            topLeft = Offset(0f, top),
+            size = Size(size.width, trackHeight),
+            cornerRadius = radius,
+        )
+        if (fraction != null) {
+            drawRoundRect(
+                color = tone,
+                topLeft = Offset(0f, top),
+                size = Size(size.width * fraction.coerceIn(0f, 1f), trackHeight),
+                cornerRadius = radius,
+            )
+        }
+        if (highlight != null) {
+            val start = size.width * highlight.start.coerceIn(0f, 1f)
+            val end = size.width * highlight.endInclusive.coerceIn(0f, 1f)
+            drawRoundRect(
+                color = tone.copy(alpha = 0.45f),
+                topLeft = Offset(start, top),
+                size = Size((end - start).coerceAtLeast(0f), trackHeight),
+                cornerRadius = radius,
+            )
+        }
+        if (marker != null) {
+            val markerWidth = 3.dp.toPx()
+            val x = size.width * marker.coerceIn(0f, 1f)
+            drawRoundRect(
+                color = markerColor,
+                topLeft = Offset(x - markerWidth / 2f, 0f),
+                size = Size(markerWidth, size.height),
+                cornerRadius = CornerRadius(markerWidth / 2f),
+            )
+        }
+    }
 }
 
 private fun formatScale(value: Double): String =
@@ -59,9 +107,8 @@ private fun formatScale(value: Double): String =
     }
 
 /**
- * A labelled metric with a coloured reference-band scale and a marker at the
- * current value, inspired by the Weighline web app. Shows the band label and
- * a short description of what the value means.
+ * A labelled metric with a tonal range track and a marker at the current
+ * value. Shows the band label and a short explanation of the metric.
  */
 @Composable
 fun MetricScaleRow(
@@ -73,7 +120,7 @@ fun MetricScaleRow(
     hint: String? = null,
 ) {
     var showHint by remember { mutableStateOf(false) }
-    val tone = range?.let { toneColor(it.band.tone) }
+    val tone = if (range != null) toneColor(range.band.tone) else null
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -122,6 +169,10 @@ fun MetricScaleRow(
         }
 
         if (range != null) {
+            val rangeTone = tone ?: MaterialTheme.colorScheme.primary
+            val total = (range.scaleMax - range.scaleMin).coerceAtLeast(0.0001)
+            val highlightStart = ((range.band.min - range.scaleMin) / total).toFloat()
+            val highlightEnd = ((range.band.max - range.scaleMin) / total).toFloat()
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -132,7 +183,12 @@ fun MetricScaleRow(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                BandScale(range = range, modifier = Modifier.weight(1f))
+                StatTrack(
+                    tone = rangeTone,
+                    modifier = Modifier.weight(1f),
+                    highlight = highlightStart..highlightEnd,
+                    marker = range.fraction,
+                )
                 Text(
                     text = formatScale(range.scaleMax),
                     style = MaterialTheme.typography.labelSmall,
@@ -168,41 +224,6 @@ fun MetricScaleRow(
             confirmButton = {
                 TextButton(onClick = { showHint = false }) { Text("OK") }
             },
-        )
-    }
-}
-
-@Composable
-private fun BandScale(range: MetricRange, modifier: Modifier = Modifier) {
-    BoxWithConstraints(
-        modifier = modifier.fillMaxWidth().height(16.dp),
-    ) {
-        val total = (range.scaleMax - range.scaleMin).toFloat().coerceAtLeast(0.0001f)
-        Row(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(99.dp)),
-        ) {
-            range.bands.forEach { band ->
-                val weight = ((band.max - band.min) / total).toFloat().coerceAtLeast(0.0001f)
-                Box(
-                    modifier = Modifier
-                        .weight(weight)
-                        .fillMaxHeight()
-                        .background(toneColor(band.tone)),
-                )
-            }
-        }
-        val markerX = maxWidth * range.fraction
-        Box(
-            modifier = Modifier
-                .offset(x = markerX - 1.dp)
-                .width(2.dp)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.onSurface),
         )
     }
 }

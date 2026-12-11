@@ -50,9 +50,4 @@ val BackgroundDark = Color(0xFF0A0D0B)
 val SurfaceDark = Color(0xFF121614)
 val OnSurfaceDark = Color(0xFFE1E4E0)
 
-// Reference-range tones (mirrors the Weighline palette)
-val RangeCool = Color(0xFF4E97D6)
-val RangeGood = Color(0xFF2E9E6B)
-val RangeNeutral = Color(0xFF3F9E9A)
-val RangeWarm = Color(0xFFE0913C)
-val RangeHot = Color(0xFFD9534F)
+
