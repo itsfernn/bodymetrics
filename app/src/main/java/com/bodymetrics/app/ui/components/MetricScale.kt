@@ -1,13 +1,17 @@
 package com.bodymetrics.app.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.AlertDialog
@@ -24,11 +28,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bodymetrics.app.domain.calc.MetricRange
 import com.bodymetrics.app.domain.calc.RangeTone
@@ -186,6 +192,8 @@ fun MetricScaleRow(
                     text = formatScale(range.scaleMin),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.width(28.dp),
                 )
                 StatTrack(
                     tone = rangeTone,
@@ -197,6 +205,8 @@ fun MetricScaleRow(
                     text = formatScale(range.scaleMax),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.width(28.dp),
                 )
             }
         } else if (unavailableHint != null) {
@@ -209,21 +219,33 @@ fun MetricScaleRow(
     }
 
     if (showHint && hint != null) {
-        val bands = range?.bands
-            ?.joinToString("\n") { "${formatScale(it.min)}–${formatScale(it.max)}: ${it.label}" }
         AlertDialog(
             onDismissRequest = { showHint = false },
             title = { Text(label) },
             text = {
-                Text(
-                    buildString {
-                        append(hint)
-                        if (!bands.isNullOrBlank()) {
-                            append("\n\nRanges:\n")
-                            append(bands)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(hint)
+                    if (range != null) {
+                        Text("Ranges", style = MaterialTheme.typography.titleSmall)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            for (band in range.bands) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(toneColor(band.tone)),
+                                    )
+                                    Text(
+                                        text = "${formatScale(band.min)}–${formatScale(band.max)}  ${band.label}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(start = 8.dp),
+                                    )
+                                }
+                            }
                         }
-                    },
-                )
+                    }
+                }
             },
             confirmButton = {
                 TextButton(onClick = { showHint = false }) { Text("OK") }
