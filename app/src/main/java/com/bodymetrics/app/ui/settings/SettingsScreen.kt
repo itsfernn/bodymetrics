@@ -49,6 +49,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bodymetrics.app.BuildConfig
 import com.bodymetrics.app.domain.model.Goals
 import com.bodymetrics.app.domain.model.ReferenceSex
 import com.bodymetrics.app.domain.model.ThemeMode
@@ -171,7 +172,7 @@ fun SettingsScreen(
 
             item {
                 Text(
-                    text = "BodyMetrics 0.1.0-beta · No accounts, no cloud, no ads, no telemetry.",
+                    text = "BodyMetrics ${BuildConfig.VERSION_NAME} · No accounts, no cloud, no ads, no telemetry.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
