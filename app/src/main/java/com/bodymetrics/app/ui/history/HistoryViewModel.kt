@@ -28,10 +28,7 @@ enum class HistoryRange(val label: String) {
 
 data class HistoryItem(
     val measurement: Measurement,
-    val bmi: Double?,
     val ffmi: Double?,
-    val leanMassKg: Double?,
-    val fatMassKg: Double?,
 )
 
 data class HistoryUiState(
@@ -78,13 +75,9 @@ class HistoryViewModel(
             val items = filtered
                 .sortedByDescending { it.timestamp }
                 .map { m ->
-                    val metrics = BodyComposition.compute(m, profile.heightMeters)
                     HistoryItem(
                         measurement = m,
-                        bmi = metrics.bmi,
-                        ffmi = metrics.ffmi,
-                        leanMassKg = metrics.leanBodyMassKg,
-                        fatMassKg = metrics.fatMassKg,
+                        ffmi = BodyComposition.compute(m, profile.heightMeters).ffmi,
                     )
                 }
             HistoryUiState(

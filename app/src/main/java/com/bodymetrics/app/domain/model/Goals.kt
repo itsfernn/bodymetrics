@@ -12,7 +12,4 @@ data class Goals(
     val targetBodyFatPercent: Double? = null,
     val targetFfmi: Double? = null,
     val targetDate: LocalDate? = null,
-) {
-    fun isEmpty(): Boolean =
-        targetWeightKg == null && targetBodyFatPercent == null && targetFfmi == null
-}
+)
