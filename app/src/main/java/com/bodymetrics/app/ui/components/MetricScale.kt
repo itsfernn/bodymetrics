@@ -28,6 +28,7 @@ import com.bodymetrics.app.domain.calc.RangeTone
 import com.bodymetrics.app.ui.theme.RangeCool
 import com.bodymetrics.app.ui.theme.RangeGood
 import com.bodymetrics.app.ui.theme.RangeHot
+import com.bodymetrics.app.ui.theme.RangeNeutral
 import com.bodymetrics.app.ui.theme.RangeWarm
 
 /** Maps a range tone to a display colour. */
@@ -36,7 +37,7 @@ fun toneColor(tone: RangeTone): Color = when (tone) {
     RangeTone.GOOD -> RangeGood
     RangeTone.WARM -> RangeWarm
     RangeTone.HOT -> RangeHot
-    RangeTone.NEUTRAL -> Color(0xFF3F9E9A)
+    RangeTone.NEUTRAL -> RangeNeutral
 }
 
 private fun formatScale(value: Double): String =

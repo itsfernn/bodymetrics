@@ -11,6 +11,7 @@ import com.bodymetrics.app.data.backup.CsvCodec
 import com.bodymetrics.app.data.backup.DemoDataGenerator
 import com.bodymetrics.app.domain.model.Goals
 import com.bodymetrics.app.domain.model.MeasurementSource
+import com.bodymetrics.app.domain.model.ReferenceSex
 import com.bodymetrics.app.domain.model.ThemeMode
 import com.bodymetrics.app.domain.model.UnitSystem
 import com.bodymetrics.app.domain.model.UserProfile
@@ -98,7 +99,7 @@ class SettingsViewModel(
         }
     }
 
-    fun setReferenceSex(referenceSex: com.bodymetrics.app.domain.model.ReferenceSex?) {
+    fun setReferenceSex(referenceSex: ReferenceSex?) {
         viewModelScope.launch {
             val p = settingsRepository.getProfile()
             settingsRepository.saveProfile(p.copy(referenceSex = referenceSex))

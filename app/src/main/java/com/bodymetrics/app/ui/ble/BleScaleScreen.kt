@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bodymetrics.app.ble.BleConnectionState
 import com.bodymetrics.app.ble.DiscoveredScale
+import com.bodymetrics.app.ble.ScaleEvent
 import com.bodymetrics.app.domain.model.UnitSystem
 import com.bodymetrics.app.ui.AppViewModelProvider
 import com.bodymetrics.app.ui.components.SectionCard
@@ -119,7 +121,7 @@ fun BleScaleScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("RENPHO scale") },
@@ -297,7 +299,7 @@ private fun connectionLabel(connection: BleConnectionState, name: String?): Stri
     }
 
 @Composable
-private fun ReadingCard(reading: com.bodymetrics.app.ble.ScaleEvent.Reading, canCompose: Boolean) {
+private fun ReadingCard(reading: ScaleEvent.Reading, canCompose: Boolean) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,

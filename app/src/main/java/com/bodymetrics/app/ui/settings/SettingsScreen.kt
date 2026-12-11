@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -38,13 +40,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bodymetrics.app.domain.model.ReferenceSex
 import com.bodymetrics.app.domain.model.ThemeMode
 import com.bodymetrics.app.domain.model.UnitSystem
 import com.bodymetrics.app.domain.model.WeekStart
@@ -96,7 +101,7 @@ fun SettingsScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets(0),
     ) { padding ->
         LazyColumn(
             modifier = Modifier.padding(padding).fillMaxSize(),
@@ -140,13 +145,13 @@ fun SettingsScreen(
                             Text("Sex", style = MaterialTheme.typography.titleSmall)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(
-                                    selected = state.profile.referenceSex == com.bodymetrics.app.domain.model.ReferenceSex.MALE,
-                                    onClick = { viewModel.setReferenceSex(com.bodymetrics.app.domain.model.ReferenceSex.MALE) },
+                                    selected = state.profile.referenceSex == ReferenceSex.MALE,
+                                    onClick = { viewModel.setReferenceSex(ReferenceSex.MALE) },
                                     label = { Text("Male") },
                                 )
                                 FilterChip(
-                                    selected = state.profile.referenceSex == com.bodymetrics.app.domain.model.ReferenceSex.FEMALE,
-                                    onClick = { viewModel.setReferenceSex(com.bodymetrics.app.domain.model.ReferenceSex.FEMALE) },
+                                    selected = state.profile.referenceSex == ReferenceSex.FEMALE,
+                                    onClick = { viewModel.setReferenceSex(ReferenceSex.FEMALE) },
                                     label = { Text("Female") },
                                 )
                                 FilterChip(
@@ -216,7 +221,7 @@ fun SettingsScreen(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Material You colors", style = MaterialTheme.typography.titleSmall)
@@ -226,7 +231,7 @@ fun SettingsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            androidx.compose.material3.Switch(
+                            Switch(
                                 checked = state.profile.dynamicColor,
                                 onCheckedChange = { viewModel.setDynamicColor(it) },
                             )
@@ -452,7 +457,7 @@ private fun SettingRow(
 
 @Composable
 private fun DataActionRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit,

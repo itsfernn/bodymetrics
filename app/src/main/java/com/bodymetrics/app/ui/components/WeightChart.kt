@@ -1,7 +1,7 @@
 package com.bodymetrics.app.ui.components
 
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -293,47 +294,45 @@ fun WeightTrendChart(
             }
         }
         if (rawX.isNotEmpty() || rollingX.isNotEmpty()) {
-            Box {
-                CartesianChartHost(
-                    chart = rememberCartesianChart(
-                        rememberLineCartesianLayer(
-                            lineProvider = LineCartesianLayer.LineProvider.series(lineSpecs),
-                            rangeProvider = rangeProvider,
-                        ),
-                        startAxis = VerticalAxis.rememberStart(
-                            line = null,
-                            label = rememberAxisLabelComponent(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                            guideline = rememberAxisGuidelineComponent(
-                                fill = fill(
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.16f),
-                                ),
-                                shape = Shape.Rectangle,
-                            ),
-                            valueFormatter = startAxisFormatter,
-                            itemPlacer = VerticalAxis.ItemPlacer.step(
-                                step = { yStep },
-                                shiftTopLines = false,
-                            ),
-                        ),
-                        bottomAxis = null,
-                        marker = touchMarker,
-                        markerVisibilityListener = scrubListener,
+            CartesianChartHost(
+                chart = rememberCartesianChart(
+                    rememberLineCartesianLayer(
+                        lineProvider = LineCartesianLayer.LineProvider.series(lineSpecs),
+                        rangeProvider = rangeProvider,
                     ),
-                    modelProducer = modelProducer,
-                    animateIn = true,
-                    animationSpec = tween(durationMillis = 350),
-                    modifier = Modifier.height(260.dp),
-                    scrollState = rememberVicoScrollState(scrollEnabled = false),
-                    zoomState = rememberVicoZoomState(
-                        zoomEnabled = false,
-                        initialZoom = Zoom.Content,
-                        minZoom = Zoom.Content,
-                        maxZoom = Zoom.Content,
+                    startAxis = VerticalAxis.rememberStart(
+                        line = null,
+                        label = rememberAxisLabelComponent(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                        guideline = rememberAxisGuidelineComponent(
+                            fill = fill(
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.16f),
+                            ),
+                            shape = Shape.Rectangle,
+                        ),
+                        valueFormatter = startAxisFormatter,
+                        itemPlacer = VerticalAxis.ItemPlacer.step(
+                            step = { yStep },
+                            shiftTopLines = false,
+                        ),
                     ),
-                )
-            }
+                    bottomAxis = null,
+                    marker = touchMarker,
+                    markerVisibilityListener = scrubListener,
+                ),
+                modelProducer = modelProducer,
+                animateIn = true,
+                animationSpec = tween(durationMillis = 350),
+                modifier = Modifier.height(260.dp),
+                scrollState = rememberVicoScrollState(scrollEnabled = false),
+                zoomState = rememberVicoZoomState(
+                    zoomEnabled = false,
+                    initialZoom = Zoom.Content,
+                    minZoom = Zoom.Content,
+                    maxZoom = Zoom.Content,
+                ),
+            )
             ChartDateRange(points = points)
         } else {
             Box(
@@ -377,9 +376,11 @@ private fun ChartDateRange(points: List<ChartPoint>) {
 @Composable
 private fun LegendItem(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Canvas(modifier = Modifier.size(8.dp)) {
-            drawCircle(color = color, radius = size.minDimension / 2)
-        }
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .background(color = color, shape = CircleShape),
+        )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,

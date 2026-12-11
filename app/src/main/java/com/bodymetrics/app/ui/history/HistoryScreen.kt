@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bodymetrics.app.domain.model.MeasurementSource
+import com.bodymetrics.app.domain.model.UnitSystem
 import com.bodymetrics.app.ui.AppViewModelProvider
 import com.bodymetrics.app.ui.components.SourceBadge
 import com.bodymetrics.app.util.Units
@@ -213,7 +214,7 @@ fun HistoryScreen(
 @Composable
 private fun HistoryRow(
     item: HistoryItem,
-    unit: com.bodymetrics.app.domain.model.UnitSystem,
+    unit: UnitSystem,
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
