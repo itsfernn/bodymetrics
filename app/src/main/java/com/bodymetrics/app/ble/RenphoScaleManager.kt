@@ -99,12 +99,6 @@ class RenphoScaleManager(private val context: Context) {
         }
     }
 
-    fun isBluetoothEnabled(): Boolean = try {
-        adapter?.isEnabled == true
-    } catch (_: SecurityException) {
-        false
-    }
-
     @SuppressLint("MissingPermission")
     fun startScan() {
         if (scanning) return

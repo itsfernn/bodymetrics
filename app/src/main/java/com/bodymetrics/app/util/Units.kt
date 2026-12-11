@@ -24,9 +24,6 @@ object Units {
     fun weightUnitLabel(unit: UnitSystem): String =
         if (unit == UnitSystem.IMPERIAL) "lb" else "kg"
 
-    fun heightUnitLabel(unit: UnitSystem): String =
-        if (unit == UnitSystem.IMPERIAL) "ft" else "cm"
-
     /** 183.0 cm -> "183 cm" or "6 ft 0 in" depending on units. */
     fun heightDisplay(heightCm: Double?, unit: UnitSystem): String? {
         if (heightCm == null || heightCm <= 0) return null

@@ -27,14 +27,4 @@ data class MeasurementDraft(
     val muscleMassKg: Double? = null,
     val notes: String? = null,
     val source: MeasurementSource = MeasurementSource.MANUAL,
-) {
-    fun toMeasurement(id: Long = 0L) = Measurement(
-        id = id,
-        timestamp = timestamp,
-        weightKg = weightKg,
-        bodyFatPercent = bodyFatPercent,
-        muscleMassKg = muscleMassKg,
-        notes = notes,
-        source = source,
-    )
-}
+)

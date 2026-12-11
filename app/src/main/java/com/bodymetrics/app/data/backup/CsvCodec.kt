@@ -14,11 +14,6 @@ object CsvCodec {
 
     const val HEADER = "timestamp,weight_kg,body_fat_percent,muscle_mass_kg,notes,source"
 
-    data class ParsedRow(
-        val line: Int,
-        val measurement: Measurement,
-    )
-
     data class ParseIssue(val line: Int, val reason: String)
 
     data class ParseResult(
