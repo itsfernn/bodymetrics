@@ -14,8 +14,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -98,8 +98,11 @@ fun EntryScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = viewModel::save) {
-                Icon(Icons.Rounded.Check, contentDescription = "Save measurement")
+            FloatingActionButton(
+                onClick = viewModel::save,
+                modifier = Modifier.padding(bottom = 80.dp),
+            ) {
+                Icon(Icons.Rounded.Save, contentDescription = "Save measurement")
             }
         },
     ) { padding ->
@@ -113,7 +116,7 @@ fun EntryScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
-                .padding(bottom = 72.dp),
+                .padding(bottom = 136.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             WhenCard(
