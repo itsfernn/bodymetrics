@@ -13,6 +13,7 @@ data class ProfileEntity(
     val themeMode: String,
     val referenceSex: String? = null,
     val dynamicColor: Boolean = false,
+    val useAdjustedFfmi: Boolean = false,
 )
 
 @Entity(tableName = "goals")

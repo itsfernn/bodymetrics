@@ -47,6 +47,7 @@ object Analytics {
         val leanMassKg: Double? = null,
         val bmi: Double? = null,
         val ffmi: Double? = null,
+        val adjustedFfmi: Double? = null,
         val muscleMassKg: Double? = null,
         val count: Int = 0,
     ) {
@@ -74,6 +75,7 @@ object Analytics {
             leanMassKg = meanNonNull(metrics.mapNotNull { it.leanBodyMassKg }),
             bmi = meanNonNull(metrics.mapNotNull { it.bmi }),
             ffmi = meanNonNull(metrics.mapNotNull { it.ffmi }),
+            adjustedFfmi = meanNonNull(metrics.mapNotNull { it.adjustedFfmi }),
             muscleMassKg = meanNonNull(items.mapNotNull { it.muscleMassKg }),
             count = items.size,
         )

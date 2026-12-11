@@ -6,7 +6,7 @@ import androidx.room.migration.Migration
 
 @Database(
     entities = [MeasurementEntity::class, ProfileEntity::class, GoalEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -33,6 +33,13 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE profile ADD COLUMN dynamicColor INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Adds the FFMI formula preference without losing existing data. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE profile ADD COLUMN useAdjustedFfmi INTEGER NOT NULL DEFAULT 0")
             }
         }
     }

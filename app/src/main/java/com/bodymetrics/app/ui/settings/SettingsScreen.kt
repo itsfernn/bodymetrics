@@ -2,7 +2,9 @@ package com.bodymetrics.app.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,8 +21,6 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -33,7 +33,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,11 +56,11 @@ import com.bodymetrics.app.domain.model.UnitSystem
 import com.bodymetrics.app.domain.model.UserProfile
 import com.bodymetrics.app.domain.model.WeekStart
 import com.bodymetrics.app.ui.AppViewModelProvider
+import com.bodymetrics.app.ui.components.AppDatePickerDialog
 import com.bodymetrics.app.ui.components.SectionCard
+import com.bodymetrics.app.ui.components.TopFadeScrim
 import com.bodymetrics.app.util.Units
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,24 +105,18 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
+        Box(modifier = Modifier.padding(padding).fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.padding(padding).fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
-                Column {
-                    Text(
-                        text = "Privacy first, on-device",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = "Settings",
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                Text(
+                    text = "Settings",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                )
             }
 
             item {
@@ -142,6 +135,7 @@ fun SettingsScreen(
                     onSetWeekStart = viewModel::setWeekStart,
                     onSetThemeMode = viewModel::setThemeMode,
                     onSetDynamicColor = viewModel::setDynamicColor,
+                    onSetUseAdjustedFfmi = viewModel::setUseAdjustedFfmi,
                 )
             }
 
@@ -156,7 +150,6 @@ fun SettingsScreen(
 
             item {
                 DataSection(
-                    measurementCount = state.measurementCount,
                     onOpenBleScale = onOpenBleScale,
                     onExportCsv = { createCsv.launch("bodymetrics-export-${LocalDate.now()}.csv") },
                     onImportCsv = { openCsv.launch(arrayOf("*/*")) },
@@ -178,6 +171,8 @@ fun SettingsScreen(
                 )
             }
         }
+        TopFadeScrim()
+        }
     }
 
     if (showHeightDialog) {
@@ -192,31 +187,19 @@ fun SettingsScreen(
     }
 
     if (showDobPicker) {
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = state.profile.dateOfBirth
-                ?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+        AppDatePickerDialog(
+            initialDate = state.profile.dateOfBirth,
+            weekStart = state.profile.weekStart,
+            onDismiss = { showDobPicker = false },
+            onConfirm = { picked ->
+                viewModel.setDateOfBirth(picked)
+                showDobPicker = false
+            },
+            onClear = {
+                viewModel.setDateOfBirth(null)
+                showDobPicker = false
+            },
         )
-        DatePickerDialog(
-            onDismissRequest = { showDobPicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    val date = pickerState.selectedDateMillis?.let {
-                        Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
-                    }
-                    viewModel.setDateOfBirth(date)
-                    showDobPicker = false
-                }) { Text("Save") }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = {
-                        viewModel.setDateOfBirth(null)
-                        showDobPicker = false
-                    }) { Text("Clear") }
-                    TextButton(onClick = { showDobPicker = false }) { Text("Cancel") }
-                }
-            },
-        ) { DatePicker(state = pickerState) }
     }
 
     if (showWeightGoalDialog) {
@@ -232,31 +215,19 @@ fun SettingsScreen(
     }
 
     if (showGoalDatePicker) {
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = state.goals.targetDate
-                ?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+        AppDatePickerDialog(
+            initialDate = state.goals.targetDate,
+            weekStart = state.profile.weekStart,
+            onDismiss = { showGoalDatePicker = false },
+            onConfirm = { picked ->
+                viewModel.saveTargetDate(picked)
+                showGoalDatePicker = false
+            },
+            onClear = {
+                viewModel.saveTargetDate(null)
+                showGoalDatePicker = false
+            },
         )
-        DatePickerDialog(
-            onDismissRequest = { showGoalDatePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    val date = pickerState.selectedDateMillis?.let {
-                        Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
-                    }
-                    viewModel.saveTargetDate(date)
-                    showGoalDatePicker = false
-                }) { Text("Save") }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = {
-                        viewModel.saveTargetDate(null)
-                        showGoalDatePicker = false
-                    }) { Text("Clear") }
-                    TextButton(onClick = { showGoalDatePicker = false }) { Text("Cancel") }
-                }
-            },
-        ) { DatePicker(state = pickerState) }
     }
 
     if (showClearConfirm) {
@@ -329,6 +300,7 @@ private fun PreferencesSection(
     onSetWeekStart: (WeekStart) -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
+    onSetUseAdjustedFfmi: (Boolean) -> Unit,
 ) {
     SectionCard(title = "Preferences") {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -390,12 +362,30 @@ private fun PreferencesSection(
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Material You colors", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        text = "Use your wallpaper-based adaptive palette (Android 12+).",
+                        text = "Use wallpaper-based colors (Android 12+).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Switch(checked = profile.dynamicColor, onCheckedChange = onSetDynamicColor)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Height-adjusted FFMI", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = "Normalize FFMI to 1.80 m (Kouri).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = profile.useAdjustedFfmi,
+                    onCheckedChange = onSetUseAdjustedFfmi,
+                )
             }
         }
     }
@@ -428,7 +418,6 @@ private fun GoalSection(
 
 @Composable
 private fun DataSection(
-    measurementCount: Int,
     onOpenBleScale: () -> Unit,
     onExportCsv: () -> Unit,
     onImportCsv: () -> Unit,
@@ -436,10 +425,7 @@ private fun DataSection(
     onRestore: () -> Unit,
     onLoadDemo: () -> Unit,
 ) {
-    SectionCard(
-        title = "Data",
-        subtitle = "$measurementCount measurements stored on this device",
-    ) {
+    SectionCard(title = "Data") {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             DataActionRow(
                 icon = Icons.Rounded.Bluetooth,
@@ -527,7 +513,8 @@ private fun DataActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
@@ -543,7 +530,6 @@ private fun DataActionRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        TextButton(onClick = onClick) { Text("Go") }
     }
 }
 

@@ -58,8 +58,8 @@ class BodyCompositionTest {
     fun `adjusted ffmi normalizes to 1_8 metres`() {
         val ffmi = BodyComposition.ffmi(64.0, 1.7)!! // 64 / 2.89 = 22.1453
         val adjusted = BodyComposition.adjustedFfmi(ffmi, 1.7)!!
-        // 22.1453 + 6.1 * (1.8 - 1.7) = 22.7553
-        assertEquals(22.7553, adjusted, delta)
+        // 22.1453 + 6.3 * (1.8 - 1.7) = 22.7753
+        assertEquals(22.7753, adjusted, delta)
     }
 
     @Test

@@ -35,7 +35,6 @@ data class AnalyticsUiState(
     val monthToDateAverage: Double? = null,
     val lastMonthAverage: Double? = null,
     val monthlyChange: Double? = null,
-    val totalCount: Int = 0,
 )
 
 class AnalyticsViewModel(
@@ -89,7 +88,6 @@ class AnalyticsViewModel(
             monthToDateAverage = currentMonthAvg,
             lastMonthAverage = lastMonthAvg,
             monthlyChange = currentMonthAvg?.let { c -> lastMonthAvg?.let { c - it } },
-            totalCount = all.size,
         )
     }
 }

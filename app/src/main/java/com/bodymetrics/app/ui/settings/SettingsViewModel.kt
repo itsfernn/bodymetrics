@@ -30,7 +30,6 @@ import java.io.InputStreamReader
 data class SettingsUiState(
     val profile: UserProfile = UserProfile(),
     val goals: Goals = Goals(),
-    val measurementCount: Int = 0,
     val message: String? = null,
 )
 
@@ -45,13 +44,11 @@ class SettingsViewModel(
         combine(
             settingsRepository.observeProfile(),
             settingsRepository.observeGoals(),
-            measurementRepository.observeCount(),
             message,
-        ) { profile, goals, count, msg ->
+        ) { profile, goals, msg ->
             SettingsUiState(
                 profile = profile,
                 goals = goals,
-                measurementCount = count,
                 message = msg,
             )
         }.stateIn(
@@ -110,6 +107,13 @@ class SettingsViewModel(
         viewModelScope.launch {
             val p = settingsRepository.getProfile()
             settingsRepository.saveProfile(p.copy(dynamicColor = enabled))
+        }
+    }
+
+    fun setUseAdjustedFfmi(enabled: Boolean) {
+        viewModelScope.launch {
+            val p = settingsRepository.getProfile()
+            settingsRepository.saveProfile(p.copy(useAdjustedFfmi = enabled))
         }
     }
 

@@ -43,6 +43,7 @@ import com.bodymetrics.app.domain.calc.ReferenceRanges
 import com.bodymetrics.app.ui.AppViewModelProvider
 import com.bodymetrics.app.ui.components.MetricScaleRow
 import com.bodymetrics.app.ui.components.SectionCard
+import com.bodymetrics.app.ui.components.TopFadeScrim
 import com.bodymetrics.app.ui.components.WeightTrendChart
 import com.bodymetrics.app.util.Units
 import java.time.LocalDate
@@ -60,6 +61,7 @@ fun DashboardScreen(
     val profile = state.profile
     val unit = profile.unitSystem
 
+    Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 96.dp),
@@ -92,7 +94,7 @@ fun DashboardScreen(
             }
         } else {
             item {
-                SectionCard(title = "Weight trend") {
+                SectionCard(title = "Trend line") {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(ChartRange.entries) { range ->
                             FilterChip(
@@ -117,6 +119,8 @@ fun DashboardScreen(
                     bmi = state.latestBmi,
                     bodyFat = state.latestBodyFat,
                     ffmi = state.latestFfmi,
+                    adjustedFfmi = state.latestAdjustedFfmi,
+                    useAdjustedFfmi = profile.useAdjustedFfmi,
                     sex = profile.referenceSex,
                     hasHeight = state.hasHeight,
                     goalTargetKg = state.weightGoalTargetKg,
@@ -146,6 +150,8 @@ fun DashboardScreen(
             }
         }
     }
+    TopFadeScrim()
+    }
 }
 
 @Composable
@@ -173,7 +179,7 @@ private fun WeightGoalProgress(
         }
         LinearProgressIndicator(
             progress = { fraction },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(8.dp),
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -200,6 +206,8 @@ private fun CompositionRangesCard(
     bmi: Double?,
     bodyFat: Double?,
     ffmi: Double?,
+    adjustedFfmi: Double?,
+    useAdjustedFfmi: Boolean,
     sex: ReferenceSex?,
     hasHeight: Boolean,
     goalTargetKg: Double?,
@@ -208,10 +216,8 @@ private fun CompositionRangesCard(
     goalReached: Boolean,
     unit: UnitSystem,
 ) {
-    SectionCard(
-        title = "Body composition ranges",
-        subtitle = "How your latest values compare.",
-    ) {
+    val ffmiValue = if (useAdjustedFfmi) adjustedFfmi else ffmi
+    SectionCard(title = "Body stats") {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (goalTargetKg != null && goalCurrentKg != null) {
                 WeightGoalProgress(
@@ -230,6 +236,7 @@ private fun CompositionRangesCard(
                 unavailableHint = if (!hasHeight) {
                     "Add your height in Settings to calculate BMI."
                 } else null,
+                hint = "Body Mass Index — weight divided by height squared (kg/m²).",
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MetricScaleRow(
@@ -241,18 +248,23 @@ private fun CompositionRangesCard(
                     sex == null -> "Set a reference sex in Settings to see body-fat ranges."
                     else -> null
                 },
+                hint = "Percentage of body weight that is fat. Healthy ranges differ by sex, " +
+                    "so set a reference sex in Settings.",
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MetricScaleRow(
                 label = "FFMI",
-                valueText = Units.numberDisplay(ffmi, 1),
-                range = ReferenceRanges.ffmi(ffmi, sex),
+                valueText = Units.numberDisplay(ffmiValue, 1),
+                range = ReferenceRanges.ffmi(ffmiValue, sex),
                 unavailableHint = when {
                     !hasHeight -> "Add your height in Settings to calculate FFMI."
-                    ffmi == null -> "Add body-fat percentage to a measurement to see FFMI."
+                    ffmiValue == null -> "Add body-fat percentage to a measurement to see FFMI."
                     sex == null -> "Set a reference sex in Settings to see FFMI ranges."
                     else -> null
                 },
+                hint = "Fat-Free Mass Index — lean body mass divided by height squared. " +
+                    "Higher values mean more muscle relative to height. Ranges differ by sex. " +
+                    "The raw or height-adjusted formula is selected in Settings.",
             )
         }
     }

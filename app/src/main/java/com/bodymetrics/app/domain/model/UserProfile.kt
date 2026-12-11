@@ -25,6 +25,7 @@ data class UserProfile(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val referenceSex: ReferenceSex? = null,
     val dynamicColor: Boolean = false,
+    val useAdjustedFfmi: Boolean = false,
 ) {
     val heightMeters: Double? get() = heightCm?.div(100.0)
     val hasHeight: Boolean get() = heightCm != null && heightCm > 0.0

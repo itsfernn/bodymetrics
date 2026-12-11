@@ -31,9 +31,6 @@ interface MeasurementDao {
 
     @Query("DELETE FROM measurements")
     suspend fun deleteAll()
-
-    @Query("SELECT COUNT(*) FROM measurements")
-    fun observeCount(): Flow<Int>
 }
 
 @Dao

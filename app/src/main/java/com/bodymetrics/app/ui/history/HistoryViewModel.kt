@@ -37,8 +37,6 @@ data class HistoryUiState(
     val customStart: LocalDate? = null,
     val customEnd: LocalDate? = null,
     val items: List<HistoryItem> = emptyList(),
-    val filteredCount: Int = 0,
-    val totalCount: Int = 0,
 )
 
 class HistoryViewModel(
@@ -75,9 +73,10 @@ class HistoryViewModel(
             val items = filtered
                 .sortedByDescending { it.timestamp }
                 .map { m ->
+                    val metrics = BodyComposition.compute(m, profile.heightMeters)
                     HistoryItem(
                         measurement = m,
-                        ffmi = BodyComposition.compute(m, profile.heightMeters).ffmi,
+                        ffmi = if (profile.useAdjustedFfmi) metrics.adjustedFfmi else metrics.ffmi,
                     )
                 }
             HistoryUiState(
@@ -86,8 +85,6 @@ class HistoryViewModel(
                 customStart = cs,
                 customEnd = ce,
                 items = items,
-                filteredCount = items.size,
-                totalCount = all.size,
             )
         }.stateIn(
             scope = viewModelScope,

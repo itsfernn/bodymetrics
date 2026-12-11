@@ -19,8 +19,6 @@ class MeasurementRepository(private val dao: MeasurementDao) {
     fun observeAll(): Flow<List<Measurement>> =
         dao.observeAll().map { list -> list.map { it.toDomain() } }
 
-    fun observeCount(): Flow<Int> = dao.observeCount()
-
     suspend fun getAll(): List<Measurement> = dao.getAllAsc().map { it.toDomain() }
 
     suspend fun getById(id: Long): Measurement? = dao.getById(id)?.toDomain()

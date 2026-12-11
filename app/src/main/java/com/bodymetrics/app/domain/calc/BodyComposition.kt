@@ -42,12 +42,12 @@ object BodyComposition {
     /**
      * Adjusted FFMI normalizes FFMI to a reference height (1.8 m by
      * default), making it comparable between people of different stature.
-     * adjusted = FFMI + 6.1 * (1.8 - height [m])
+     * adjusted = FFMI + 6.3 * (1.8 - height [m])
      */
     fun adjustedFfmi(ffmi: Double?, heightM: Double?, referenceHeightM: Double = 1.8): Double? {
         if (ffmi == null || heightM == null) return null
         if (!isValidPositive(heightM)) return null
-        return ffmi + 6.1 * (referenceHeightM - heightM)
+        return ffmi + 6.3 * (referenceHeightM - heightM)
     }
 
     /**

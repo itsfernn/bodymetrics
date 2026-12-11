@@ -46,6 +46,7 @@ class SettingsRepository(
         themeMode = runCatching { ThemeMode.valueOf(themeMode) }.getOrDefault(ThemeMode.SYSTEM),
         referenceSex = referenceSex?.let { runCatching { ReferenceSex.valueOf(it) }.getOrNull() },
         dynamicColor = dynamicColor,
+        useAdjustedFfmi = useAdjustedFfmi,
     )
 
     private fun UserProfile.toEntity() = ProfileEntity(
@@ -57,6 +58,7 @@ class SettingsRepository(
         themeMode = themeMode.name,
         referenceSex = referenceSex?.name,
         dynamicColor = dynamicColor,
+        useAdjustedFfmi = useAdjustedFfmi,
     )
 
     private fun GoalEntity.toDomain() = Goals(

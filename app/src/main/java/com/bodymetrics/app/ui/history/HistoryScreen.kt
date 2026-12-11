@@ -19,8 +19,6 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,12 +43,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bodymetrics.app.domain.model.MeasurementSource
 import com.bodymetrics.app.domain.model.UnitSystem
 import com.bodymetrics.app.ui.AppViewModelProvider
+import com.bodymetrics.app.ui.components.AppDatePickerDialog
 import com.bodymetrics.app.ui.components.SourceBadge
+import com.bodymetrics.app.ui.components.TopFadeScrim
 import com.bodymetrics.app.util.Units
-import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,24 +63,18 @@ fun HistoryScreen(
     var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Column {
-                Text(
-                    text = "${state.filteredCount} of ${state.totalCount} entries",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = "History",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            Text(
+                text = "History",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+            )
         }
 
         item {
@@ -149,47 +139,31 @@ fun HistoryScreen(
             }
         }
     }
+    TopFadeScrim()
+    }
 
     if (showStartPicker) {
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = state.customStart?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+        AppDatePickerDialog(
+            initialDate = state.customStart,
+            weekStart = state.profile.weekStart,
+            onDismiss = { showStartPicker = false },
+            onConfirm = { picked ->
+                viewModel.setCustomRange(picked, state.customEnd)
+                showStartPicker = false
+            },
         )
-        DatePickerDialog(
-            onDismissRequest = { showStartPicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    val date = pickerState.selectedDateMillis?.let {
-                        Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
-                    }
-                    viewModel.setCustomRange(date, state.customEnd)
-                    showStartPicker = false
-                }) { Text("OK") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showStartPicker = false }) { Text("Cancel") }
-            },
-        ) { DatePicker(state = pickerState) }
     }
 
     if (showEndPicker) {
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = state.customEnd?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+        AppDatePickerDialog(
+            initialDate = state.customEnd,
+            weekStart = state.profile.weekStart,
+            onDismiss = { showEndPicker = false },
+            onConfirm = { picked ->
+                viewModel.setCustomRange(state.customStart, picked)
+                showEndPicker = false
+            },
         )
-        DatePickerDialog(
-            onDismissRequest = { showEndPicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    val date = pickerState.selectedDateMillis?.let {
-                        Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
-                    }
-                    viewModel.setCustomRange(state.customStart, date)
-                    showEndPicker = false
-                }) { Text("OK") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEndPicker = false }) { Text("Cancel") }
-            },
-        ) { DatePicker(state = pickerState) }
     }
 
     pendingDelete?.let { id ->

@@ -48,6 +48,7 @@ fun SimpleTrendChart(
     modifier: Modifier = Modifier,
     chartHeight: Dp = 150.dp,
     emptyLabel: String = "Not enough data yet",
+    latestDisplay: String? = null,
 ) {
     if (points.isEmpty()) {
         EmptyChart(modifier, emptyLabel)
@@ -61,8 +62,25 @@ fun SimpleTrendChart(
     val valueStyle = MaterialTheme.typography.labelSmall.copy(color = color)
     val gridColor = MaterialTheme.colorScheme.outlineVariant
 
+    Column(modifier = modifier.fillMaxWidth()) {
+    if (latestDisplay != null) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(color),
+            )
+            Text(
+                text = latestDisplay,
+                style = MaterialTheme.typography.labelSmall,
+                color = color,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+        }
+    }
     Canvas(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .height(chartHeight + 34.dp)
             .padding(horizontal = 4.dp),
@@ -128,6 +146,7 @@ fun SimpleTrendChart(
                 ),
             )
         }
+    }
     }
 }
 

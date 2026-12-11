@@ -1,6 +1,7 @@
 package com.bodymetrics.app.ui.analytics
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,13 +33,13 @@ import com.bodymetrics.app.ui.components.BarDatum
 import com.bodymetrics.app.ui.components.MultiTrendChart
 import com.bodymetrics.app.ui.components.SectionCard
 import com.bodymetrics.app.ui.components.SimpleTrendChart
+import com.bodymetrics.app.ui.components.TopFadeScrim
 import com.bodymetrics.app.ui.components.TrendBadge
 import com.bodymetrics.app.ui.components.TrendPoint
 import com.bodymetrics.app.ui.components.TrendSeries
 import com.bodymetrics.app.ui.theme.adaptiveChartColors
 import com.bodymetrics.app.util.Units
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun AnalyticsScreen(
@@ -83,29 +84,23 @@ fun AnalyticsScreen(
             BarDatum(
                 label = labels.getOrElse(i) { "" },
                 value = it,
-                display = String.format(Locale.US, "%.1f", it),
+                display = "${Units.formatNumber(it)}%",
             )
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            Column {
-                Text(
-                    text = "Trends & averages",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = "Analytics",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            Text(
+                text = "Analytics",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+            )
         }
 
         item {
@@ -113,12 +108,12 @@ fun AnalyticsScreen(
                 FilterChip(
                     selected = showWeekly,
                     onClick = { showWeekly = true },
-                    label = { Text("Weekly") },
+                    label = { Text("Weeks") },
                 )
                 FilterChip(
                     selected = !showWeekly,
                     onClick = { showWeekly = false },
-                    label = { Text("Monthly") },
+                    label = { Text("Months") },
                 )
             }
         }
@@ -134,7 +129,6 @@ fun AnalyticsScreen(
         item {
             SectionCard(
                 title = if (showWeekly) "Weekly composition" else "Monthly composition",
-                subtitle = "Averages · kg",
             ) {
                 MultiTrendChart(
                     series = compositionSeries,
@@ -147,44 +141,23 @@ fun AnalyticsScreen(
         item {
             SectionCard(
                 title = if (showWeekly) "Weekly average body fat" else "Monthly average body fat",
-                subtitle = "Averages · percent",
             ) {
-                SimpleTrendChart(points = bodyFatPoints, color = bodyFatColor)
+                SimpleTrendChart(
+                    points = bodyFatPoints,
+                    color = bodyFatColor,
+                    latestDisplay = bodyFatValues.lastOrNull { it != null }
+                        ?.let { "Body fat ${Units.percentDisplay(it)}" },
+                )
             }
         }
-
-        item {
-            val first = state.weeks.firstOrNull { it.avgWeightKg != null }
-            val last = state.weeks.lastOrNull { it.avgWeightKg != null }
-            val overall = if (first != null && last != null && first != last) {
-                last.avgWeightKg?.let { l -> first.avgWeightKg?.let { f -> l - f } }
-            } else null
-            SectionCard(title = "Long-term trend") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = if (overall != null) {
-                            "Weight has changed by ${formatDelta(overall, unit)} across ${state.weeks.size} tracked weeks."
-                        } else {
-                            "Add at least two weeks of measurements to see a long-term trend."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    if (first != null && last != null) {
-                        Text(
-                            text = "From ${Units.weightDisplay(first.avgWeightKg ?: 0.0, unit)} to ${Units.weightDisplay(last.avgWeightKg ?: 0.0, unit)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
+    }
+    TopFadeScrim()
     }
 }
 
 @Composable
 private fun WeekSummaryCard(state: AnalyticsUiState, unit: UnitSystem) {
-    SectionCard(title = "This week", subtitle = "Calendar weeks per your settings") {
+    SectionCard(title = "This week") {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -308,8 +281,4 @@ private fun MonthSummaryCard(state: AnalyticsUiState, unit: UnitSystem) {
 private val WeekLabelFormatter = DateTimeFormatter.ofPattern("d MMM")
 private val MonthLabelFormatter = DateTimeFormatter.ofPattern("MMM")
 
-private fun formatDelta(delta: Double?, unit: UnitSystem): String {
-    if (delta == null) return "—"
-    val sign = if (delta > 0) "+" else ""
-    return sign + Units.weightDisplay(delta, unit)
-}
+

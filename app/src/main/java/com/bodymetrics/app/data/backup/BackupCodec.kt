@@ -47,6 +47,7 @@ object BackupCodec {
         val themeMode: String = ThemeMode.SYSTEM.name,
         val referenceSex: String? = null,
         val dynamicColor: Boolean = false,
+        val useAdjustedFfmi: Boolean = false,
     )
 
     @Serializable
@@ -84,6 +85,7 @@ object BackupCodec {
                 themeMode = data.profile.themeMode.name,
                 referenceSex = data.profile.referenceSex?.name,
                 dynamicColor = data.profile.dynamicColor,
+                useAdjustedFfmi = data.profile.useAdjustedFfmi,
             ),
             goals = GoalsDto(
                 targetWeightKg = data.goals.targetWeightKg,
@@ -117,6 +119,7 @@ object BackupCodec {
                 runCatching { ReferenceSex.valueOf(it) }.getOrNull()
             },
             dynamicColor = file.profile.dynamicColor,
+            useAdjustedFfmi = file.profile.useAdjustedFfmi,
         )
         val goals = Goals(
             targetWeightKg = file.goals.targetWeightKg,
