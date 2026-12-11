@@ -4,9 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bodymetrics.app.data.MeasurementRepository
 import com.bodymetrics.app.data.SettingsRepository
-import com.bodymetrics.app.domain.calc.BodyComposition
 import com.bodymetrics.app.domain.calc.InputValidation
-import com.bodymetrics.app.domain.model.BodyMetrics
 import com.bodymetrics.app.domain.model.Measurement
 import com.bodymetrics.app.domain.model.MeasurementDraft
 import com.bodymetrics.app.domain.model.MeasurementSource
@@ -18,7 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -38,9 +35,7 @@ data class EntryUiState(
     val form: EntryForm = EntryForm(),
     val profile: UserProfile = UserProfile(),
     val loaded: Boolean = false,
-    val saving: Boolean = false,
     val validationError: String? = null,
-    val computedMetrics: BodyMetrics? = null,
     val saveDone: Boolean = false,
     val deleted: Boolean = false,
 ) {
@@ -49,7 +44,6 @@ data class EntryUiState(
 
 private data class EntryMutable(
     val form: EntryForm = EntryForm(),
-    val saving: Boolean = false,
     val validationError: String? = null,
     val saveDone: Boolean = false,
     val deleted: Boolean = false,
@@ -99,9 +93,7 @@ class EntryViewModel(
                 form = m.form,
                 profile = p,
                 loaded = m.loaded,
-                saving = m.saving,
                 validationError = m.validationError,
-                computedMetrics = computePreview(m.form, p),
                 saveDone = m.saveDone,
                 deleted = m.deleted,
             )
@@ -131,7 +123,7 @@ class EntryViewModel(
             return
         }
         val weightKg = validated.weightKg ?: return
-        mutable.value = mutable.value.copy(validationError = null, saving = true)
+        mutable.value = mutable.value.copy(validationError = null)
         viewModelScope.launch {
             val timestamp = f.date.atTime(f.time).atZone(ZoneId.systemDefault()).toInstant()
             if (measurementId == null) {
@@ -158,7 +150,7 @@ class EntryViewModel(
                     )
                 )
             }
-            mutable.value = mutable.value.copy(saving = false, saveDone = true)
+            mutable.value = mutable.value.copy(saveDone = true)
         }
     }
 
@@ -168,19 +160,6 @@ class EntryViewModel(
             measurementRepository.delete(id)
             mutable.value = mutable.value.copy(deleted = true)
         }
-    }
-
-    private fun computePreview(f: EntryForm, p: UserProfile): BodyMetrics? {
-        val weightKg = InputValidation.parseWeightKg(f.weight, p.unitSystem) ?: return null
-        val bodyFat = if (f.bodyFat.isBlank()) null else InputValidation.parseNumber(f.bodyFat)
-        return BodyComposition.compute(
-            Measurement(
-                timestamp = Instant.now(),
-                weightKg = weightKg,
-                bodyFatPercent = bodyFat,
-            ),
-            p.heightMeters,
-        )
     }
 
     private fun formatInput(value: Double): String =
