@@ -16,8 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/itsfernn/bodymetrics/releases/download/v0.1.3-beta/bodymetrics-0.1.3-beta.apk">
-    <img alt="Download APK" src="https://img.shields.io/badge/Download-BodyMetrics%20v0.1.3--beta-0B6E4F?style=for-the-badge&logo=android&logoColor=white" />
+  <a href="https://github.com/itsfernn/bodymetrics/releases/download/v0.1.4-beta/bodymetrics-0.1.4-beta.apk">
+    <img alt="Download APK" src="https://img.shields.io/badge/Download-BodyMetrics%20v0.1.4--beta-0B6E4F?style=for-the-badge&logo=android&logoColor=white" />
   </a>
 </p>
 
