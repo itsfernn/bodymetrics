@@ -9,7 +9,7 @@ import org.junit.Test
 
 class GoalProgressTest {
 
-    private val delta = 0.001
+    private val delta = 0.001f
 
     @Test
     fun `weight loss goal progresses from start toward target`() {
