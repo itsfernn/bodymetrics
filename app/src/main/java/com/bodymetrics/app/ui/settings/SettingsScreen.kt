@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BluetoothConnected
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Restore
@@ -57,6 +59,7 @@ import com.bodymetrics.app.domain.model.UserProfile
 import com.bodymetrics.app.domain.model.WeekStart
 import com.bodymetrics.app.ui.AppViewModelProvider
 import com.bodymetrics.app.ui.components.AppDatePickerDialog
+import com.bodymetrics.app.ble.BleConnectionState
 import com.bodymetrics.app.ui.components.SectionCard
 import com.bodymetrics.app.ui.components.TopFadeScrim
 import com.bodymetrics.app.util.Units
@@ -150,6 +153,8 @@ fun SettingsScreen(
 
             item {
                 DataSection(
+                    bleConnection = state.bleConnection,
+                    bleDeviceName = state.bleDeviceName,
                     onOpenBleScale = onOpenBleScale,
                     onExportCsv = { createCsv.launch("bodymetrics-export-${LocalDate.now()}.csv") },
                     onImportCsv = { openCsv.launch(arrayOf("*/*")) },
@@ -418,6 +423,8 @@ private fun GoalSection(
 
 @Composable
 private fun DataSection(
+    bleConnection: BleConnectionState,
+    bleDeviceName: String?,
     onOpenBleScale: () -> Unit,
     onExportCsv: () -> Unit,
     onImportCsv: () -> Unit,
@@ -425,12 +432,22 @@ private fun DataSection(
     onRestore: () -> Unit,
     onLoadDemo: () -> Unit,
 ) {
+    val connected = bleConnection == BleConnectionState.CONNECTED
     SectionCard(title = "Data") {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             DataActionRow(
-                icon = Icons.Rounded.Bluetooth,
-                title = "Connect RENPHO scale",
-                subtitle = "Scan for a Bluetooth scale (ES-CS20M)",
+                icon = if (connected) Icons.Rounded.BluetoothConnected else Icons.Rounded.Bluetooth,
+                title = if (connected) "RENPHO scale connected" else "Connect RENPHO scale",
+                subtitle = when (bleConnection) {
+                    BleConnectionState.CONNECTED ->
+                        (bleDeviceName ?: "Scale") + " · step on the scale"
+                    BleConnectionState.CONNECTING -> "Connecting to saved scale…"
+                    BleConnectionState.SCANNING -> "Scanning for nearby scales…"
+                    BleConnectionState.IDLE ->
+                        bleDeviceName?.let { "Paired · $it" }
+                            ?: "Scan for a Bluetooth scale (ES-CS20M)"
+                },
+                connected = connected,
                 onClick = onOpenBleScale,
             )
             DataActionRow(
@@ -509,6 +526,7 @@ private fun DataActionRow(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
+    connected: Boolean = false,
 ) {
     Row(
         modifier = Modifier
@@ -516,6 +534,7 @@ private fun DataActionRow(
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
@@ -527,7 +546,18 @@ private fun DataActionRow(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (connected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
+        if (connected) {
+            Icon(
+                imageVector = Icons.Rounded.CheckCircle,
+                contentDescription = "Connected",
+                tint = MaterialTheme.colorScheme.primary,
             )
         }
     }

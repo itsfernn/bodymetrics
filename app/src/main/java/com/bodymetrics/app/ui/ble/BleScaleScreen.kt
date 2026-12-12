@@ -38,6 +38,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,6 +117,16 @@ fun BleScaleScreen(
         state.message?.let {
             snackbarHostState.showSnackbar(it)
             viewModel.clearMessage()
+        }
+    }
+
+    // Paired before: scan quietly so the scale connects as soon as it wakes.
+    LaunchedEffect(hasPermissions, btEnabled, state.rememberedScale?.address) {
+        if (hasPermissions && btEnabled &&
+            state.rememberedScale != null &&
+            state.connection == BleConnectionState.IDLE
+        ) {
+            viewModel.startScan()
         }
     }
 
@@ -228,9 +239,31 @@ fun BleScaleScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 12.dp),
                         )
+                        state.rememberedScale?.let { saved ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Saved scale",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = saved.name ?: saved.address,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                TextButton(onClick = viewModel::forgetSavedScale) {
+                                    Text("Forget")
+                                }
+                            }
+                        }
                         Text(
                             text = "Step on the scale and stay on it until it settles. " +
-                                "Pick the device named like your scale below.",
+                                "A saved scale connects by itself when it wakes up.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
@@ -242,18 +275,6 @@ fun BleScaleScreen(
                 if (reading != null) {
                     item {
                         ReadingCard(reading = reading, canCompose = state.canCompose)
-                    }
-                }
-
-                val savedWeight = state.lastSavedWeightKg
-                if (savedWeight != null) {
-                    item {
-                        Text(
-                            text = "Saved ${Units.weightDisplay(savedWeight, UnitSystem.METRIC)} " +
-                                "as a RENPHO measurement (${state.savedCount} this session).",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
                     }
                 }
 
@@ -372,7 +393,13 @@ private fun DeviceRow(device: DiscoveredScale, connected: Boolean, onConnect: ()
             Column(modifier = Modifier.weight(1f)) {
                 Text(device.name, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    text = "${device.address} · ${device.rssi} dBm",
+                    text = buildString {
+                        append(device.address)
+                        append(" · ")
+                        append(device.rssi)
+                        append(" dBm")
+                        if (device.likelyScale) append(" · likely scale")
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

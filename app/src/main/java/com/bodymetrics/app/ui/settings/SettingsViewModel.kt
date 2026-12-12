@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bodymetrics.app.ble.BleConnectionState
+import com.bodymetrics.app.ble.RenphoScaleManager
 import com.bodymetrics.app.data.MeasurementRepository
 import com.bodymetrics.app.data.SettingsRepository
 import com.bodymetrics.app.data.backup.BackupCodec
@@ -31,11 +33,14 @@ data class SettingsUiState(
     val profile: UserProfile = UserProfile(),
     val goals: Goals = Goals(),
     val message: String? = null,
+    val bleConnection: BleConnectionState = BleConnectionState.IDLE,
+    val bleDeviceName: String? = null,
 )
 
 class SettingsViewModel(
     private val measurementRepository: MeasurementRepository,
     private val settingsRepository: SettingsRepository,
+    private val bleManager: RenphoScaleManager,
 ) : ViewModel() {
 
     private val message = MutableStateFlow<String?>(null)
@@ -45,11 +50,17 @@ class SettingsViewModel(
             settingsRepository.observeProfile(),
             settingsRepository.observeGoals(),
             message,
-        ) { profile, goals, msg ->
+            bleManager.connection,
+            bleManager.remembered,
+        ) { profile, goals, msg, connection, remembered ->
             SettingsUiState(
                 profile = profile,
                 goals = goals,
                 message = msg,
+                bleConnection = connection,
+                bleDeviceName = bleManager.connectedDeviceName()
+                    ?: remembered?.name
+                    ?: remembered?.address,
             )
         }.stateIn(
             scope = viewModelScope,

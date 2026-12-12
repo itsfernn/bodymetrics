@@ -12,8 +12,13 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -22,8 +27,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.bodymetrics.app.ui.AppViewModelProvider
 import com.bodymetrics.app.ui.analytics.AnalyticsScreen
 import com.bodymetrics.app.ui.ble.BleScaleScreen
+import com.bodymetrics.app.ui.ble.ScaleSessionViewModel
 import com.bodymetrics.app.ui.dashboard.DashboardScreen
 import com.bodymetrics.app.ui.entry.EntryScreen
 import com.bodymetrics.app.ui.history.HistoryScreen
@@ -50,6 +57,26 @@ fun BodyMetricsApp() {
     } ?: false
     val showFab = showBottomBar && (currentRoute == BottomNavDestination.OVERVIEW.route ||
         currentRoute == BottomNavDestination.HISTORY.route)
+
+    // Passive listening only while the app is in the foreground on a main tab.
+    val scaleSession: ScaleSessionViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    LaunchedEffect(currentRoute, lifecycleState) {
+        if (lifecycleState.isAtLeast(Lifecycle.State.RESUMED) && showBottomBar) {
+            scaleSession.startListening()
+        } else {
+            scaleSession.stopListening()
+        }
+    }
+    LaunchedEffect(Unit) {
+        scaleSession.savedMeasurementId.collect { id ->
+            val route = navController.currentBackStackEntry?.destination?.route
+            val onMainTab = route != null && BottomNavDestination.entries.any { it.route == route }
+            if (onMainTab) {
+                navController.navigate("entry?measurementId=$id") { launchSingleTop = true }
+            }
+        }
+    }
 
     Scaffold(
         bottomBar = {

@@ -1,18 +1,19 @@
 package com.bodymetrics.app.ble
 
+import java.time.LocalDate
 import java.util.UUID
 
 /**
- * Parser for the RENPHO "0x55AA" BLE protocol used by the ES-CS20M family
- * (and ES-26BB, Elis Solar, etc.). Pure and unit-testable so it can be
- * verified without the physical scale.
+ * Parser for the RENPHO "Lefu" BLE protocol used by the ES-CS20M family.
  *
- * Service 0x1A10, notify 0x2A10, write 0x2A11.
- * Frame: `55 AA [cmd] [len u16be] [payload] [checksum]`, where the checksum
- * is the sum of all preceding bytes & 0xFF.
+ * Ported from openScale's `ESCS20MHandler` (protocol reverse-engineered there
+ * from an official-app HCI capture):
  *
- * Protocol reference: openScale `RenphoES26BBHandler` (GPL-3.0), which
- * documents ES-CS20M captures.
+ * Service 0x1A10. Notifications on 0x2A10, commands written to 0x2A11.
+ * Frame: 55 AA cmd 00 len payload... checksum, where the checksum is
+ * the sum of all preceding bytes and 0xFF.
+ *
+ * Pure and unit-testable; must not import the Android framework.
  */
 object RenphoProtocol {
 
@@ -24,25 +25,48 @@ object RenphoProtocol {
     val WEIGHT_MEASUREMENT_CHARACTERISTIC: UUID = uuid16(0x2A9D)
     val CLIENT_CHARACTERISTIC_CONFIG: UUID = uuid16(0x2902)
 
-    /** Commands sent to the scale to start streaming. */
-    val START_COMMAND: ByteArray =
-        byteArrayOf(0x55, 0xAA.toByte(), 0x90.toByte(), 0x00, 0x04, 0x01, 0x00, 0x00, 0x00, 0x94.toByte())
+    // Commands written by the app.
+    const val CMD_CONFIG = 0x96
+    const val CMD_PROFILE = 0x97
+    const val CMD_START = 0x90
+    const val CMD_INTERIM_ACK = 0x99
 
-    data class LiveFrame(val weightKg: Double, val impedanceOhm: Int)
+    // Messages received from the scale.
+    const val MSG_OP_CALLBACK = 0x10
+    const val MSG_START_STOP = 0x11
+    const val MSG_WEIGHT = 0x14
+    const val MSG_HISTORY_ACK = 0x16
+    const val MSG_PROFILE_ACK = 0x17
+    const val MSG_BIA_FINAL = 0x18
+    const val MSG_BIA_INTERIM = 0x19
 
-    data class OfflineRecord(val weightKg: Double, val impedanceOhm: Int, val secondsAgo: Long)
+    const val START_STOP_INDEX = 5
 
-    sealed interface Parsed {
-        data class Live(val frame: LiveFrame) : Parsed
-        data class Offline(val record: OfflineRecord) : Parsed
-        data class Info(val cmd: Int) : Parsed
-        data object Unknown : Parsed
+    // Frames larger than the ATT MTU are split by the scale with a 3-byte prefix.
+    private const val FRAG_FIRST = 0xAD
+    private const val FRAG_CONT = 0xAF
+    private const val FRAG_HEADER = 3
+
+    data class BiaReading(val weightKg: Double, val resistanceOhm: Int)
+
+    /** Reassembles a fragmented notification pair, or returns [data] unchanged. */
+    fun reassemble(data: ByteArray, pending: ByteArray?): Pair<ByteArray?, ByteArray?> {
+        if (data.isEmpty()) return pending to null
+        return when (data[0].toInt() and 0xFF) {
+            FRAG_FIRST -> {
+                if (data.size <= FRAG_HEADER) null to null
+                else data.copyOfRange(FRAG_HEADER, data.size) to null
+            }
+            FRAG_CONT -> {
+                if (pending == null || data.size <= FRAG_HEADER) {
+                    null to null
+                } else {
+                    null to (pending + data.copyOfRange(FRAG_HEADER, data.size))
+                }
+            }
+            else -> pending to data
+        }
     }
-
-    const val CMD_LIVE = 0x14
-    const val CMD_OFFLINE = 0x15
-    const val CMD_SCALE_INFO = 0x11
-    const val CMD_OP_CALLBACK = 0x10
 
     fun uuid16(shortUuid: Int): UUID =
         UUID.fromString(String.format("%08x-0000-1000-8000-00805f9b34fb", shortUuid))
@@ -62,45 +86,100 @@ object RenphoProtocol {
         return sum.toByte()
     }
 
-    /** Interprets a 0x2A10 notification. */
-    fun parseNotification(data: ByteArray): Parsed {
-        if (!isChecksumValid(data)) return Parsed.Unknown
-        return when (command(data)) {
-            CMD_LIVE -> parseLiveFrame(data)?.let { Parsed.Live(it) } ?: Parsed.Unknown
-            CMD_OFFLINE -> parseOfflineRecord(data)?.let { Parsed.Offline(it) } ?: Parsed.Unknown
-            CMD_SCALE_INFO, CMD_OP_CALLBACK -> Parsed.Info(command(data)!!)
-            else -> Parsed.Unknown
-        }
+    fun buildFrame(cmd: Int, payload: ByteArray): ByteArray {
+        val frame = ByteArray(5 + payload.size + 1)
+        frame[0] = 0x55
+        frame[1] = 0xAA.toByte()
+        frame[2] = cmd.toByte()
+        frame[3] = 0x00
+        frame[4] = payload.size.toByte()
+        payload.copyInto(frame, 5)
+        frame[frame.lastIndex] = sumChecksum(frame, 0, frame.lastIndex)
+        return frame
     }
 
-    /** Decodes a 0x14 live frame; returns only finalized readings. */
-    fun parseLiveFrame(data: ByteArray): LiveFrame? {
+    /** 0x97 user profile / time command. */
+    fun buildProfileCommand(epochSeconds: Long = System.currentTimeMillis() / 1000L): ByteArray {
+        val ts = epochSeconds.toInt()
+        return buildFrame(
+            CMD_PROFILE,
+            byteArrayOf(
+                0x01, 0x00, 0x00,
+                (ts ushr 24).toByte(), (ts ushr 16).toByte(), (ts ushr 8).toByte(), ts.toByte(),
+                0x01, 0x06,
+            ),
+        )
+    }
+
+    /**
+     * 0x96 config/history-save command. [birthday] supplies year/month/day,
+     * [heightCm] becomes millimetres, [weightKg] is the reference weight.
+     */
+    fun buildConfigCommand(
+        isMale: Boolean,
+        birthday: LocalDate,
+        heightCm: Double,
+        weightKg: Double,
+    ): ByteArray {
+        val sex = if (isMale) 0x11 else 0x21
+        val year = birthday.year
+        val month = birthday.monthValue
+        val day = birthday.dayOfMonth
+        val heightMm = (heightCm * 10.0).toInt().coerceIn(0, 0xFFFF)
+        val weightRaw = (weightKg * 100.0).toInt().coerceIn(0, 0xFFFF)
+        return buildFrame(
+            CMD_CONFIG,
+            byteArrayOf(
+                sex.toByte(),
+                (year ushr 8).toByte(), year.toByte(),
+                month.toByte(),
+                day.toByte(),
+                (heightMm ushr 8).toByte(), heightMm.toByte(),
+                0x00, 0x00,
+                (weightRaw ushr 8).toByte(), weightRaw.toByte(),
+                0xAA.toByte(),
+                0x01, 0x05,
+            ),
+        )
+    }
+
+    /** 0x90 start measurement. Payload byte[2] = 0x01 enables BIA. */
+    fun buildStartCommand(): ByteArray =
+        buildFrame(CMD_START, byteArrayOf(0x01, 0x00, 0x01, 0x00))
+
+    /** 0x99 acknowledgement for the 0x19 interim BIA frame. */
+    fun buildInterimAck(): ByteArray = buildFrame(CMD_INTERIM_ACK, byteArrayOf(0x01))
+
+    /** 0x14 live weight frame: weight u16be at [8:9], in 0.01 kg. */
+    fun parseWeight(data: ByteArray): Double? {
         if (data.size < 12) return null
-        val status = data[5].toInt() and 0xFF
-        val isFinal = status == 0x01 || status == 0x11
-        if (!isFinal) return null
-        val weightX100 = uint32be(data, 6)
-        val impedance = uint16be(data, 10)
-        if (weightX100 <= 0 || weightX100 > 50_000) return null
-        return LiveFrame(weightX100 / 100.0, impedance)
+        val raw = uint16be(data, 8)
+        return if (raw in 1..50_000) raw / 100.0 else null
     }
 
-    /** Decodes a 0x15 offline record (weight, impedance, seconds since measured). */
-    fun parseOfflineRecord(data: ByteArray): OfflineRecord? {
-        if (data.size < 15) return null
-        val weightX100 = uint32be(data, 5)
-        val impedance = uint16be(data, 9)
-        val secondsAgo = uint32be(data, 11)
-        if (weightX100 <= 0 || weightX100 > 50_000) return null
-        return OfflineRecord(weightX100 / 100.0, impedance, secondsAgo)
+    /** 0x18 final BIA: weight [10:11], primary resistance [12:13], secondary [14:15]. */
+    fun parseBiaFinal(data: ByteArray): BiaReading? {
+        if (data.size < 16) return null
+        val weightRaw = uint16be(data, 10)
+        if (weightRaw !in 1..50_000) return null
+        return BiaReading(weightRaw / 100.0, uint16be(data, 12))
     }
 
-    /** Acknowledgement for the last offline record. */
-    fun offlineAcknowledge(): ByteArray {
-        val p = byteArrayOf(0x55, 0xAA.toByte(), 0x95.toByte(), 0x00, 0x01, 0x01, 0x00)
-        p[p.lastIndex] = sumChecksum(p, 0, p.size - 1)
-        return p
+    /** 0x19 interim BIA: weight [11:12], primary resistance [13:14]. */
+    fun parseBiaInterim(data: ByteArray): BiaReading? {
+        if (data.size < 14) return null
+        val weightRaw = uint16be(data, 11)
+        if (weightRaw !in 1..50_000) return null
+        return BiaReading(weightRaw / 100.0, uint16be(data, 13))
     }
+
+    /** 0x11 start/stop frame; true when the scale reports a completed step-off. */
+    fun isStop(data: ByteArray): Boolean =
+        data.size > START_STOP_INDEX && (data[START_STOP_INDEX].toInt() and 0xFF) == 0x00
+
+    /** 0x16 history-save ACK; true when the config was accepted. */
+    fun isConfigAccepted(data: ByteArray): Boolean =
+        data.size > 5 && (data[5].toInt() and 0xFF) == 0x01
 
     /**
      * Decodes the standard Weight Measurement characteristic (0x2A9D).
@@ -126,10 +205,4 @@ object RenphoProtocol {
 
     fun uint16be(data: ByteArray, offset: Int): Int =
         ((data[offset].toInt() and 0xFF) shl 8) or (data[offset + 1].toInt() and 0xFF)
-
-    fun uint32be(data: ByteArray, offset: Int): Long =
-        ((data[offset].toLong() and 0xFF) shl 24) or
-            ((data[offset + 1].toLong() and 0xFF) shl 16) or
-            ((data[offset + 2].toLong() and 0xFF) shl 8) or
-            (data[offset + 3].toLong() and 0xFF)
 }
