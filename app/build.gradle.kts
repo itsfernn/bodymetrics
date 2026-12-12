@@ -14,8 +14,8 @@ android {
         applicationId = "com.bodymetrics.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.1.4-beta"
+        versionCode = 7
+        versionName = "0.1.5-beta"
     }
 
     buildTypes {
